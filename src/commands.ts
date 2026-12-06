@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { AgentsConfigPanel } from "./agentsConfigPanel";
 import { getAgentDefinition, getDefaultAgentId } from "./agentRegistry";
 import { SessionStore } from "./sessionStore";
+import { getSetting } from "./settings";
 import { SessionTreeItem } from "./sessionTree";
 import { TerminalPanel } from "./terminalPanel";
 
@@ -56,7 +57,7 @@ export function registerCommands(
       if (!id) {
         return;
       }
-      const confirmKill = vscode.workspace.getConfiguration("agentSessions").get<boolean>("confirmKill", false);
+      const confirmKill = getSetting<boolean>("confirmKill", false);
       if (confirmKill) {
         const session = store.getSession(id);
         const choice = await vscode.window.showWarningMessage(

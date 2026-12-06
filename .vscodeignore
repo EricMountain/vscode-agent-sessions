@@ -16,6 +16,8 @@ esbuild.js
 tsconfig.json
 docs/**
 **/*.ts
+# Except the user-extension API typings, copied into the user dir at runtime.
+!resources/user-layer/**
 **/tsconfig.json
 **/.eslintrc*
 # node-pty ships Linux prebuilds under prebuilds/ but no darwin prebuild, so on

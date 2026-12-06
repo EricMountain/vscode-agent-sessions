@@ -2,7 +2,14 @@ import { execFile } from "child_process";
 import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
-import { AgentDefinition } from "../types";
+
+export interface SessionLaunch {
+  id: string;
+  agentId: string;
+  command: string;
+  args: string[];
+  env: Record<string, string>;
+}
 
 export const SOCKET_NAME = "agent-sessions";
 const FIELD_SEP = "\x1f";
@@ -19,6 +26,8 @@ export interface TmuxSessionInfo {
   // Unix seconds the pane died, from tmux's own `pane_dead_time`; undefined
   // if alive or if the running tmux version doesn't report it.
   deadAt: number | undefined;
+  // Directory the session was created in (`new-session -c`).
+  cwd: string;
 }
 
 function execFileAsync(command: string, args: string[]): Promise<{ stdout: string; stderr: string }> {
@@ -78,25 +87,23 @@ export class TmuxServer {
   }
 
   async createSession(
-    agent: AgentDefinition,
+    launch: SessionLaunch,
     cwd: string,
     workspaceKey: string,
     cols: number,
     rows: number
   ): Promise<{ id: string; tmuxName: string }> {
-    const id = crypto.randomBytes(6).toString("hex");
+    const id = launch.id || crypto.randomBytes(6).toString("hex");
     const tmuxName = `ag_${id}`;
-    const commandLine = [agent.command, ...(agent.args ?? [])].map(shellQuote).join(" ");
+    const commandLine = [launch.command, ...launch.args].map(shellQuote).join(" ");
 
     const args = ["new-session", "-d", "-s", tmuxName, "-c", cwd, "-x", String(cols), "-y", String(rows)];
-    if (agent.env) {
-      for (const [key, value] of Object.entries(agent.env)) {
-        args.push("-e", `${key}=${value}`);
-      }
+    for (const [key, value] of Object.entries(launch.env)) {
+      args.push("-e", `${key}=${value}`);
     }
     args.push("--", commandLine);
     await this.run(args);
-    await this.run(["set-option", "-t", tmuxName, "@agentId", agent.id]);
+    await this.run(["set-option", "-t", tmuxName, "@agentId", launch.agentId]);
     await this.run(["set-option", "-t", tmuxName, "@workspace", workspaceKey]);
     return { id, tmuxName };
   }
@@ -111,6 +118,7 @@ export class TmuxServer {
       "#{pane_title}",
       "#{session_created}",
       "#{pane_dead_time}",
+      "#{session_path}",
     ].join(FIELD_SEP);
     let stdout: string;
     try {
@@ -126,7 +134,7 @@ export class TmuxServer {
       if (!line.trim()) {
         continue;
       }
-      const [tmuxName, agentId, workspace, deadFlag, exitStatus, title, created, deadTime] = line.split(FIELD_SEP);
+      const [tmuxName, agentId, workspace, deadFlag, exitStatus, title, created, deadTime, cwd] = line.split(FIELD_SEP);
       if (!tmuxName?.startsWith("ag_")) {
         continue;
       }
@@ -144,10 +152,29 @@ export class TmuxServer {
         title: title ?? "",
         created: Number(created) || 0,
         deadAt: dead && deadTime ? Number(deadTime) || undefined : undefined,
+        cwd: cwd ?? "",
       });
     }
     sessions.sort((a, b) => a.created - b.created);
     return sessions;
+  }
+
+  async sendText(tmuxName: string, text: string, enter: boolean): Promise<void> {
+    if (text) {
+      await this.run(["send-keys", "-t", tmuxName, "-l", "--", text]);
+    }
+    if (enter) {
+      await this.run(["send-keys", "-t", tmuxName, "Enter"]);
+    }
+  }
+
+  async capture(tmuxName: string, scrollback: number): Promise<string> {
+    const args = ["capture-pane", "-p", "-J", "-t", tmuxName];
+    if (scrollback > 0) {
+      args.push("-S", `-${Math.floor(scrollback)}`);
+    }
+    const { stdout } = await this.run(args);
+    return stdout;
   }
 
   async killSession(tmuxName: string): Promise<void> {

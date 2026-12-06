@@ -1,0 +1,291 @@
+// Type definitions for the Agent Sessions user-extension API.
+//
+// This file is managed by the Agent Sessions VS Code extension: it is copied
+// into <user dir>/.core/ on every activation and overwritten on upgrade. Do
+// not edit the copy in your user dir; it is the reference for what the core
+// supports. It is also the source of truth the core itself compiles against.
+//
+// Reference it from a user extension with JSDoc:
+//
+//   // @ts-check
+//   /** @param {import("../.core/agent-sessions").AgentSessionsApi} api */
+//   exports.activate = (api) => { ... };
+//
+// `vscode` types resolve only if @types/vscode is installed somewhere the
+// editor can see; without it they degrade to `any`, which is harmless.
+
+import type * as vscode from "vscode";
+
+/**
+ * The API version. Bumped only for breaking changes to this file. Additive
+ * changes (new optional members) keep the same number. A user extension may
+ * export `apiVersion` to declare which version it was written for: the core
+ * refuses to load a module that targets a newer version than it provides.
+ */
+export type ApiVersion = 1;
+
+export interface Disposable {
+  dispose(): void;
+}
+
+export interface AgentDefinition {
+  /** Stable identifier. */
+  id: string;
+  /** Display name, used as a fallback session label. */
+  label: string;
+  /** Executable to launch. Run through the user's $SHELL by tmux. */
+  command: string;
+  args?: string[];
+  /** Codicon id, e.g. "terminal", "rocket". Ignored when iconPath is set. */
+  icon?: string;
+  /** Path to an svg/png/etc. Absolute, "~/..." or workspace-relative. */
+  iconPath?: string;
+  /** Working directory. Defaults to the first workspace folder, else $HOME. */
+  cwd?: string;
+  env?: Record<string, string>;
+}
+
+export interface SessionInfo {
+  /** 12 hex chars; also the suffix of the tmux session name. */
+  id: string;
+  /** tmux session name, `ag_<id>`, on socket `tmux -L agent-sessions`. */
+  tmuxName: string;
+  /** Which AgentDefinition launched it. */
+  agentId: string;
+  /** Raw terminal title the agent set (OSC 0/2). */
+  title: string;
+  /** Label shown in the session list (after displayName hooks). */
+  displayName: string;
+  /** Directory the session was started in (tmux session_path). */
+  cwd: string;
+  status: "running" | "exited";
+  exitCode: number | undefined;
+}
+
+/**
+ * Mutable launch parameters handed to `hooks.onWillCreateSession`. Change
+ * them in place; the session is created with whatever they hold once every
+ * hook has run.
+ */
+export interface SessionLaunchContext {
+  /** A copy of the agent definition; editing it does not change config. */
+  readonly agent: AgentDefinition;
+  cwd: string;
+  args: string[];
+  env: Record<string, string>;
+}
+
+export interface UserAction {
+  /** Unique within your module; also exposed as command `agentSessions.user.<id>`. */
+  id: string;
+  /** Shown in "Agent Sessions: Run User Action...". */
+  label: string;
+  description?: string;
+  run(): unknown | Promise<unknown>;
+}
+
+/** An extra action on a tree row: shown in its context menu and via its inline "..." button. */
+export interface NodeAction {
+  label: string;
+  run(): unknown | Promise<unknown>;
+}
+
+/** Fields shared by rows you define yourself. */
+export interface NodeCommon {
+  /** Stable, unique within the view. Keeps expansion/selection across refreshes. */
+  id: string;
+  label: string;
+  description?: string;
+  tooltip?: string;
+  /** Codicon id ("git-pull-request", "folder", ...), or an absolute image path. */
+  icon?: string;
+  /** Extra actions, from the row's context menu or its inline "..." button. */
+  actions?: NodeAction[];
+}
+
+/**
+ * A row of the session list as returned by a session layout. Sessions,
+ * "new session" rows and separators are rendered by the core; groups and
+ * items are yours.
+ */
+export type SessionTreeNode =
+  | { type: "session"; sessionId: string }
+  | { type: "newSession"; agentId: string }
+  | { type: "separator" }
+  | (NodeCommon & { type: "group"; children: SessionTreeNode[]; collapsed?: boolean })
+  | (NodeCommon & { type: "item"; onClick?: () => unknown; url?: string });
+
+export interface SessionLayoutInput {
+  sessions: SessionInfo[];
+  activeId: string | undefined;
+  /** Launchable agents (for "newSession" rows). */
+  agents: AgentDefinition[];
+  defaultAgentId: string;
+  /** The built-in flat layout: sessions, a separator, then a "new session" row per agent. */
+  defaultLayout(): SessionTreeNode[];
+}
+
+/**
+ * Builds the session list. Synchronous and cheap: it runs whenever sessions
+ * change. A session the layout leaves out is still shown, appended at the
+ * end, so a bug can't hide a running agent; if the layout throws, the
+ * default layout is used.
+ */
+export type SessionLayout = (input: SessionLayoutInput) => SessionTreeNode[];
+
+/** A row of a custom view. */
+export interface ViewNode extends NodeCommon {
+  /** Child rows known up front. */
+  children?: ViewNode[];
+  /** Children loaded on expand through the view's getChildren(node). */
+  hasChildren?: boolean;
+  collapsed?: boolean;
+  /** Runs when the row is clicked. */
+  onClick?: () => unknown;
+  /** Opened in the browser when the row is clicked (if no onClick). */
+  url?: string;
+}
+
+export interface CustomViewOptions {
+  /** Section title in the Agent Sessions side bar. */
+  title: string;
+  /**
+   * Root rows when `node` is undefined; else children of a row with
+   * `hasChildren`. May be async (e.g. calling `gh`).
+   */
+  getChildren(node?: ViewNode): ViewNode[] | Promise<ViewNode[]>;
+  /** Shown above the rows (e.g. "Loading...", an error). */
+  message?: string;
+  /** Re-fetch every N seconds while the view is visible. */
+  refreshIntervalSeconds?: number;
+}
+
+export interface CustomView extends Disposable {
+  /** The VS Code view id this occupies (`agentSessions.slotN`). */
+  readonly viewId: string;
+  title: string;
+  message: string | undefined;
+  /** Number badge on the Agent Sessions activity-bar icon; undefined clears it. */
+  badge: { value: number; tooltip: string } | undefined;
+  /** Re-run getChildren. */
+  refresh(): void;
+  readonly visible: boolean;
+}
+
+export interface AgentSessionsApi {
+  readonly apiVersion: ApiVersion;
+  /** Version of the installed extension core, e.g. "0.2.0". */
+  readonly extensionVersion: string;
+  /** Absolute path of the user dir (the folder holding config.json, extensions/, ...). */
+  readonly userDir: string;
+  /** Name of the module this api object was created for (file or folder name). */
+  readonly moduleName: string;
+
+  /** The full VS Code extension API, for anything this API doesn't wrap. */
+  readonly vscode: typeof vscode;
+
+  /**
+   * Disposables registered here are disposed when this module is unloaded
+   * (reload, file change, deactivate). Everything created through this api
+   * object is tracked automatically; push anything you create with the raw
+   * `vscode` API here yourself.
+   */
+  readonly subscriptions: Disposable[];
+
+  /** Writes to the "Agent Sessions" output channel and <user dir>/.state/log.txt. */
+  log(...args: unknown[]): void;
+
+  readonly settings: {
+    /**
+     * Effective value of an `agentSessions.*` setting (key without the
+     * prefix): config.json in the user dir wins over VS Code settings.
+     */
+    get<T>(key: string, fallback: T): T;
+    /**
+     * Persist a setting. Written to config.json if that file already sets
+     * the key, otherwise to VS Code settings.
+     */
+    update(key: string, value: unknown): Promise<void>;
+    onDidChange(listener: (affects: (key: string) => boolean) => void): Disposable;
+  };
+
+  readonly agents: {
+    /** Every launchable agent: configured ones, then ones registered by modules. */
+    list(): AgentDefinition[];
+    /**
+     * Add an agent at runtime (not persisted; gone when your module unloads).
+     * An id that is already configured is ignored.
+     */
+    register(agent: AgentDefinition): Disposable;
+  };
+
+  readonly sessions: {
+    /** Sessions of the current VS Code window's workspace. */
+    list(): SessionInfo[];
+    get(id: string): SessionInfo | undefined;
+    getActiveId(): string | undefined;
+    /** Start a session; returns its id. Defaults to the default agent. */
+    create(agentId?: string, options?: { cwd?: string }): Promise<string>;
+    /** Show a session in the terminal panel. */
+    select(id: string): void;
+    kill(id: string): Promise<void>;
+    /** Type text into a session, literally. `enter: true` presses Enter afterwards. */
+    sendText(id: string, text: string, options?: { enter?: boolean }): Promise<void>;
+    /** Plain-text contents of the visible screen plus `scrollback` lines of history. */
+    capture(id: string, options?: { scrollback?: number }): Promise<string>;
+    onDidChange(listener: (sessions: SessionInfo[]) => void): Disposable;
+    /** Fires once for each session seen for the first time after your module loaded. */
+    onDidCreate(listener: (session: SessionInfo) => void): Disposable;
+    /** Fires once when a session's agent process exits. */
+    onDidExit(listener: (session: SessionInfo) => void): Disposable;
+  };
+
+  readonly hooks: {
+    /** Adjust cwd/args/env just before a session is created. Runs in registration order. */
+    onWillCreateSession(hook: (ctx: SessionLaunchContext) => void | Promise<void>): Disposable;
+    /**
+     * Override the label shown for a session. Return a string to replace
+     * `current`, or undefined to keep it. Must be fast and synchronous: it
+     * runs on every poll (default every 1.5s).
+     */
+    displayName(hook: (session: SessionInfo, current: string) => string | undefined): Disposable;
+    /**
+     * Decorate a session row in the list (description, tooltip, iconPath,
+     * ...). Do not change `id`, `command` or `contextValue`. Synchronous.
+     */
+    decorateSessionItem(hook: (session: SessionInfo, item: vscode.TreeItem) => void): Disposable;
+  };
+
+  readonly views: {
+    /**
+     * Replace how the session list is structured (grouped by agent, by
+     * project, nested, with your own rows...). The last layout set wins.
+     * Returns a handle whose refresh() rebuilds the list, for layouts that
+     * depend on more than the sessions.
+     */
+    setSessionLayout(layout: SessionLayout): Disposable & { refresh(): void };
+    /**
+     * Add a section to the Agent Sessions side bar with rows you define.
+     * There are a fixed number of slots (VS Code needs every view declared
+     * up front); throws when all are taken.
+     */
+    createView(options: CustomViewOptions): CustomView;
+  };
+
+  readonly actions: {
+    /**
+     * Register an action listed by "Agent Sessions: Run User Action..." and
+     * runnable as command `agentSessions.user.<id>` (bindable to a key in
+     * keybindings.json).
+     */
+    register(action: UserAction): Disposable;
+  };
+}
+
+/** The shape a user extension module must export (CommonJS). */
+export interface UserExtensionModule {
+  /** API version the module was written for. Optional. */
+  apiVersion?: number;
+  activate(api: AgentSessionsApi): void | Disposable | Promise<void | Disposable>;
+  deactivate?(): void | Promise<void>;
+}

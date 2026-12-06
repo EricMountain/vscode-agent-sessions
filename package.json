@@ -18,6 +18,7 @@
   ],
   "main": "./out/extension.js",
   "activationEvents": [
+    "onStartupFinished",
     "onWebviewPanel:agentSessions.terminal"
   ],
   "contributes": {
@@ -35,6 +36,31 @@
         {
           "id": "agentSessions.list",
           "name": ""
+        },
+        {
+          "id": "agentSessions.slot1",
+          "name": "Custom View 1",
+          "when": "agentSessions.slot1.active"
+        },
+        {
+          "id": "agentSessions.slot2",
+          "name": "Custom View 2",
+          "when": "agentSessions.slot2.active"
+        },
+        {
+          "id": "agentSessions.slot3",
+          "name": "Custom View 3",
+          "when": "agentSessions.slot3.active"
+        },
+        {
+          "id": "agentSessions.slot4",
+          "name": "Custom View 4",
+          "when": "agentSessions.slot4.active"
+        },
+        {
+          "id": "agentSessions.slot5",
+          "name": "Custom View 5",
+          "when": "agentSessions.slot5.active"
         }
       ]
     },
@@ -84,6 +110,53 @@
         "title": "Configure Agents",
         "icon": "$(gear)",
         "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.customize",
+        "title": "Customize with an Agent...",
+        "category": "Agent Sessions",
+        "icon": "$(sparkle)"
+      },
+      {
+        "command": "agentSessions.openUserDir",
+        "title": "Open User Config Folder",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.reloadUserExtensions",
+        "title": "Reload User Config and Extensions",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.runUserAction",
+        "title": "Run User Action...",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.showUserLog",
+        "title": "Show User Extensions Log",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.setUpConfigRepo",
+        "title": "Set Up Config Repository...",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.moveSettingsToUserDir",
+        "title": "Move Settings to User Config Folder",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.nodeClick",
+        "title": "Open",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.nodeActions",
+        "title": "Actions...",
+        "icon": "$(ellipsis)",
+        "category": "Agent Sessions"
       }
     ],
     "menus": {
@@ -102,6 +175,31 @@
           "command": "agentSessions.configureAgents",
           "when": "view == agentSessions.list",
           "group": "navigation@3"
+        },
+        {
+          "command": "agentSessions.customize",
+          "when": "view == agentSessions.list && agentSessions.tmuxAvailable",
+          "group": "customize@1"
+        },
+        {
+          "command": "agentSessions.runUserAction",
+          "when": "view == agentSessions.list",
+          "group": "customize@2"
+        },
+        {
+          "command": "agentSessions.openUserDir",
+          "when": "view == agentSessions.list",
+          "group": "customize@3"
+        },
+        {
+          "command": "agentSessions.setUpConfigRepo",
+          "when": "view == agentSessions.list",
+          "group": "customize@4"
+        },
+        {
+          "command": "agentSessions.reloadUserExtensions",
+          "when": "view == agentSessions.list",
+          "group": "customize@5"
         }
       ],
       "view/item/context": [
@@ -109,11 +207,29 @@
           "command": "agentSessions.killSession",
           "when": "view == agentSessions.list && viewItem == session",
           "group": "inline"
+        },
+        {
+          "command": "agentSessions.nodeActions",
+          "when": "view =~ /^agentSessions\\.(list|slot[0-9]+)$/ && viewItem == userNodeWithActions",
+          "group": "inline"
+        },
+        {
+          "command": "agentSessions.nodeActions",
+          "when": "view =~ /^agentSessions\\.(list|slot[0-9]+)$/ && viewItem == userNodeWithActions",
+          "group": "navigation"
         }
       ],
       "commandPalette": [
         {
           "command": "agentSessions.selectSession",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.nodeClick",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.nodeActions",
           "when": "false"
         }
       ]
@@ -245,6 +361,17 @@
           "type": "boolean",
           "default": true,
           "description": "Coalesce rapid terminal cursor show/hide escape sequences instead of forwarding each one. Some agents (e.g. Claude Code) redraw an animated status line several times a second while processing a prompt, briefly hiding and showing the real cursor on every redraw, which reads as the cursor flashing very fast. When enabled, a burst of these toggles is collapsed into a single change after a brief pause instead of flashing on every redraw. Disable to see every cursor visibility change exactly as the agent sends it."
+        },
+        "agentSessions.userDir": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "Folder holding your own Agent Sessions customizations: `config.json` (overrides for these settings), `extensions/` (JavaScript modules that extend the extension), notes, and an `AGENTS.md` telling coding agents how to change all of it. Empty means `~/.agent-sessions`. It lives outside the extension's install folder, so upgrades never touch it; keep it in a git repo with **Agent Sessions: Set Up Config Repository...**. Can only be set here, not in `config.json`. Reload the window after changing it."
+        },
+        "agentSessions.autoReloadUserExtensions": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Reload user extension modules automatically when files under `<userDir>/extensions/` change. `config.json` is always re-read on change. Can only be set here, not in `config.json`."
         }
       }
     }
@@ -252,6 +379,7 @@
   "scripts": {
     "vscode:prepublish": "npm run build",
     "build": "node esbuild.js --production",
+    "build:dev": "node esbuild.js",
     "watch": "node esbuild.js --watch",
     "compile": "tsc -p . --noEmit",
     "package": "npm run build && vsce package",

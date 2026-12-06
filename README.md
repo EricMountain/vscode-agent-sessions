@@ -36,6 +36,16 @@ often as you like, the agents keep running and reattach automatically.
   directory, environment variables, an icon (built-in codicon or a custom
   image), and which one is the default — no hand-editing `settings.json`
   required, though that still works too.
+- **Customizable by agents, live** — a folder you own (`~/.agent-sessions`)
+  holds `config.json` (overrides for every setting) and `extensions/`
+  (JavaScript modules using a small API to restructure the session list,
+  e.g. grouped by project or agent; add side-bar views of your own, e.g.
+  your open GitHub PRs; add actions; hook session launches; drive
+  sessions...). Both reload on save. It
+  ships an `AGENTS.md` that tells coding agents how to change all of it, so
+  you can just ask: the sparkle icon starts an agent right there. Upgrades
+  never touch the folder, and one command puts it in a private GitHub repo.
+  See [docs/customizing.md](docs/customizing.md).
 
 ## Requirements
 
@@ -71,7 +81,9 @@ icon on the Agent Sessions view, or `Agent Sessions: Configure Agents` from
 the Command Palette) — an in-editor form for the agent list and the default
 agent, instead of hand-editing JSON. Everything is still backed by regular
 settings under `agentSessions.*` (Settings UI → search "Agent Sessions", or
-edit `settings.json` directly):
+edit `settings.json` directly). Any of them can instead be set in
+`config.json` in your user config folder, where it wins over `settings.json`
+and can be kept in git; see [docs/customizing.md](docs/customizing.md):
 
 | Setting | Default | Notes |
 | --- | --- | --- |
@@ -82,6 +94,8 @@ edit `settings.json` directly):
 | `agentSessions.tmuxPath` | `"tmux"` | Path to the tmux binary, if not on `PATH`. |
 | `agentSessions.pollIntervalMs` | `1500` | Background poll interval for session state/title updates (also polls on window focus and when the view becomes visible). |
 | `agentSessions.fontFamily` | `""` | Terminal pane font. Empty inherits `terminal.integrated.fontFamily`, then `editor.fontFamily`, then falls back to `\"CaskaydiaCove Nerd Font Mono\"`. Applies live — no reload needed. |
+| `agentSessions.userDir` | `""` (= `~/.agent-sessions`) | Your customization folder; see [docs/customizing.md](docs/customizing.md). Only settable here. |
+| `agentSessions.autoReloadUserExtensions` | `true` | Reload user extension modules when files under `extensions/` change. |
 | `agentSessions.coalesceCursorRedraws` | `true` | Collapse rapid cursor show/hide escape sequences (e.g. Claude Code's animated status line redrawing several times a second while processing) into a single change after a brief pause, instead of flashing the cursor on every redraw. Disable to forward every cursor visibility change unmodified. |
 
 ## Uninstalling / cleaning up
@@ -117,7 +131,74 @@ with processing of a prompt in a session run by this extension. Set
 `"claudeCode.useTerminal": false` in `settings.json` to have it use its native UI
 instead, which doesn't touch the Panel.
 
+## Building and testing locally
+
+Needs Node.js 24+, npm, tmux, and on macOS the Xcode command line tools
+(`node-pty` is compiled from source there).
+
+```bash
+npm ci               # install dependencies (compiles node-pty on macOS)
+npm run compile      # type-check; this is what CI runs
+npm run build        # production bundle into out/ and media/*/main.js
+npm run watch        # rebuild on every save while developing
+```
+
+### Run it in VS Code
+
+Open this folder in VS Code and press **F5** (the "Run Extension" launch
+configuration). It builds with source maps and opens an **Extension
+Development Host** window running your copy of the extension instead of any
+installed one. After changing code, rebuild (or keep `npm run watch`
+running) and run **Developer: Reload Window** in that window.
+
+From a terminal, the equivalent is:
+
+```bash
+npm run build:dev
+code --extensionDevelopmentPath="$PWD" --user-data-dir=/tmp/agent-sessions-dev /path/to/some/project
+```
+
+`--user-data-dir` gives the test window its own settings, so nothing you
+change there touches your real VS Code profile. To keep your real user
+config folder out of it too, set `agentSessions.userDir` in that window to
+a scratch folder such as `/tmp/agent-sessions-userdir`.
+
+### What to check
+
+There's no automated test suite yet; [docs/testing.md](docs/testing.md) has
+the methodology (including driving tmux without VS Code). A quick smoke
+test in the development window:
+
+1. Start a session from a "New session" row; it shows live output in the
+   terminal tab and appears in the list.
+2. Run **Developer: Reload Window**; the session is still there and
+   reattaches.
+3. Kill it with the bin icon.
+4. User layer: copy an example from `<userDir>/.core/examples/` into
+   `<userDir>/extensions/` (e.g. `group-by-agent.js`). The list
+   restructures within a second, and `<userDir>/.state/status.json` reports
+   the module `active`. Delete it, and the list goes back to normal.
+
+The development window uses the same tmux server (`tmux -L agent-sessions`)
+as an installed copy. Sessions are scoped per workspace folder, so open a
+different folder in the test window from the ones your real agents are
+working in.
+
+### Package and install
+
+```bash
+npm run package                                     # builds a .vsix
+code --install-extension agent-terminal-sessions-*.vsix
+```
+
+More detail: [docs/building.md](docs/building.md).
+
 ## More documentation
+
+- [docs/customizing.md](docs/customizing.md) — the user config folder,
+  user extensions, letting agents customize the extension, keeping it in a
+  GitHub repo.
+- [AGENTS.md](AGENTS.md) — for coding agents working on this repository.
 
 - [docs/architecture.md](docs/architecture.md) — how sessions, tmux, and the
   webview terminal fit together.

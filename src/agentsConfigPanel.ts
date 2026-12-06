@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import {
-  getAgentDefinitions,
+  getConfiguredAgentDefinitions,
   getDefaultAgentDefinitions,
   getDefaultAgentId,
   readAgentIconDataUri,
@@ -58,7 +58,7 @@ export class AgentsConfigPanel {
   private handleMessage(message: ConfigFromWebviewMessage): void {
     switch (message.type) {
       case "ready":
-        void this.postLoad(getAgentDefinitions(), getDefaultAgentId());
+        void this.postLoad(getConfiguredAgentDefinitions(), getDefaultAgentId());
         break;
       case "save":
         void this.save(message.agents, message.defaultAgentId);
