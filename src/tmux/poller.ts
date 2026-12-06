@@ -1,7 +1,9 @@
 import * as vscode from "vscode";
 import { getAgentDefinition, getAgentDefinitions } from "../agentRegistry";
 import { computeDisplayName } from "../naming";
+import { getSetting } from "../settings";
 import { SessionState } from "../types";
+import { applyDisplayName } from "../userLayer/hooks";
 import { TmuxServer } from "./tmuxServer";
 
 export class SessionPoller implements vscode.Disposable {
@@ -37,8 +39,7 @@ export class SessionPoller implements vscode.Disposable {
   }
 
   async poll(): Promise<SessionState[]> {
-    const config = vscode.workspace.getConfiguration("agentSessions");
-    const followTerminalTitle = config.get<boolean>("followTerminalTitle", true);
+    const followTerminalTitle = getSetting<boolean>("followTerminalTitle", true);
     let infos;
     try {
       infos = await this.tmux.listSessions(this.workspaceKey);
@@ -63,17 +64,20 @@ export class SessionPoller implements vscode.Disposable {
       ordinalByAgent.set(info.agentId, ordinal);
       const agent = getAgentDefinition(info.agentId);
       const agentLabel = agent?.label ?? getAgentDefinitions()[0]?.label ?? "Agent";
-      return {
+      const state: SessionState = {
         id: info.id,
         tmuxName: info.tmuxName,
         agentId: info.agentId,
         title: info.title,
         displayName: computeDisplayName(info.title, agentLabel, ordinal, followTerminalTitle),
+        cwd: info.cwd,
         status: info.dead ? "exited" : "running",
         exitCode: info.exitCode,
         cols: 0,
         rows: 0,
       };
+      state.displayName = applyDisplayName(state);
+      return state;
     });
 
     this.lastGoodStates = states;

@@ -2,7 +2,9 @@ import * as fs from "fs/promises";
 import * as os from "os";
 import * as path from "path";
 import * as vscode from "vscode";
+import { getSetting, updateSetting } from "./settings";
 import { AgentDefinition } from "./types";
+import { getRuntimeAgents } from "./userLayer/hooks";
 
 const DEFAULT_AGENTS: AgentDefinition[] = [
   {
@@ -46,13 +48,23 @@ export function getDefaultAgentDefinitions(): AgentDefinition[] {
   return DEFAULT_AGENTS.map((agent) => ({ ...agent, env: agent.env ? { ...agent.env } : undefined }));
 }
 
-export function getAgentDefinitions(): AgentDefinition[] {
-  const config = vscode.workspace.getConfiguration("agentSessions");
-  const configured = config.get<AgentDefinition[]>("agents");
-  if (!configured || configured.length === 0) {
+// What the user configured (config.json or VS Code settings) - the list the
+// Configure Agents UI edits and saves back.
+export function getConfiguredAgentDefinitions(): AgentDefinition[] {
+  const configured = getSetting<AgentDefinition[] | undefined>("agents", undefined);
+  if (!Array.isArray(configured) || configured.length === 0) {
     return getDefaultAgentDefinitions();
   }
   return configured.filter((agent) => agent && agent.id && agent.command);
+}
+
+// Everything launchable: configured agents, then any registered at runtime by
+// user extension modules (an id that's already configured wins).
+export function getAgentDefinitions(): AgentDefinition[] {
+  const configured = getConfiguredAgentDefinitions();
+  const ids = new Set(configured.map((agent) => agent.id));
+  const runtime = getRuntimeAgents().filter((agent) => agent && agent.id && agent.command && !ids.has(agent.id));
+  return [...configured, ...runtime];
 }
 
 export function getAgentDefinition(agentId: string): AgentDefinition | undefined {
@@ -60,8 +72,7 @@ export function getAgentDefinition(agentId: string): AgentDefinition | undefined
 }
 
 export function getDefaultAgentId(): string {
-  const config = vscode.workspace.getConfiguration("agentSessions");
-  const configured = config.get<string>("defaultAgentId", "").trim();
+  const configured = (getSetting<string>("defaultAgentId", "") ?? "").trim();
   const agents = getAgentDefinitions();
   if (configured && agents.some((agent) => agent.id === configured)) {
     return configured;
@@ -69,25 +80,12 @@ export function getDefaultAgentId(): string {
   return agents[0]?.id ?? "";
 }
 
-function updateTargetFor(config: vscode.WorkspaceConfiguration, key: string): vscode.ConfigurationTarget {
-  const inspected = config.inspect(key);
-  if (inspected?.workspaceValue !== undefined) {
-    return vscode.ConfigurationTarget.Workspace;
-  }
-  if (inspected?.workspaceFolderValue !== undefined) {
-    return vscode.ConfigurationTarget.WorkspaceFolder;
-  }
-  return vscode.ConfigurationTarget.Global;
-}
-
 export async function updateAgentDefinitions(agents: AgentDefinition[]): Promise<void> {
-  const config = vscode.workspace.getConfiguration("agentSessions");
-  await config.update("agents", agents, updateTargetFor(config, "agents"));
+  await updateSetting("agents", agents);
 }
 
 export async function updateDefaultAgentId(agentId: string): Promise<void> {
-  const config = vscode.workspace.getConfiguration("agentSessions");
-  await config.update("defaultAgentId", agentId, updateTargetFor(config, "defaultAgentId"));
+  await updateSetting("defaultAgentId", agentId);
 }
 
 export function resolveCwd(agent: AgentDefinition): string {

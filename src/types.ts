@@ -17,6 +17,7 @@ export interface SessionState {
   agentId: string;
   title: string;
   displayName: string;
+  cwd: string;
   status: SessionStatus;
   exitCode: number | undefined;
   cols: number;

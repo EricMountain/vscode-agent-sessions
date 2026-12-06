@@ -1,9 +1,11 @@
 import * as crypto from "crypto";
 import * as vscode from "vscode";
 import { getAgentDefinition, resolveCwd } from "./agentRegistry";
+import { getSetting } from "./settings";
 import { SessionPoller } from "./tmux/poller";
 import { TmuxServer } from "./tmux/tmuxServer";
 import { SessionState } from "./types";
+import { runWillCreate } from "./userLayer/hooks";
 
 const ACTIVE_SESSION_KEY = "agentSessions.activeSessionId";
 
@@ -55,8 +57,7 @@ export class SessionStore implements vscode.Disposable {
   }
 
   async start(): Promise<void> {
-    const config = vscode.workspace.getConfiguration("agentSessions");
-    const intervalMs = config.get<number>("pollIntervalMs", 1500);
+    const intervalMs = getSetting<number>("pollIntervalMs", 1500);
     const initial = await this.pollInitialWithRetry();
     this.handlePollUpdate(initial);
     this.poller.start(intervalMs);
@@ -161,13 +162,30 @@ export class SessionStore implements vscode.Disposable {
     this.onDidChangeActiveEmitter.fire({ id, reveal: options?.reveal ?? true });
   }
 
-  async createSession(agentId: string, cols = 80, rows = 24): Promise<string> {
+  // Variables every session gets, so an agent running inside one can find
+  // the user dir (and its AGENTS.md) and knows which session it is.
+  sessionEnv: Record<string, string> = {};
+
+  async createSession(agentId: string, options?: { cwd?: string }, cols = 80, rows = 24): Promise<string> {
     const agent = getAgentDefinition(agentId);
     if (!agent) {
       throw new Error(`Unknown agent: ${agentId}`);
     }
-    const cwd = resolveCwd(agent);
-    const { id } = await this.tmux.createSession(agent, cwd, this.workspaceKey, cols, rows);
+    const id = crypto.randomBytes(6).toString("hex");
+    const launch = {
+      agent: { ...agent, args: [...(agent.args ?? [])], env: { ...(agent.env ?? {}) } },
+      cwd: options?.cwd ?? resolveCwd(agent),
+      args: [...(agent.args ?? [])],
+      env: { ...this.sessionEnv, AGENT_SESSIONS_SESSION_ID: id, ...(agent.env ?? {}) },
+    };
+    await runWillCreate(launch);
+    await this.tmux.createSession(
+      { id, agentId: agent.id, command: agent.command, args: launch.args, env: launch.env },
+      launch.cwd,
+      this.workspaceKey,
+      cols,
+      rows
+    );
     const sessions = await this.poller.poll();
     this.handlePollUpdate(sessions);
     this.setActive(id);

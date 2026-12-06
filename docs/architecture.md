@@ -48,9 +48,15 @@ Activity Bar (TreeView)          Editor area (one reused webview tab)
 | `src/tmux/poller.ts` | Polls `list-sessions` on an interval (default 1.5s, plus on focus/visibility) and emits `SessionState[]` only when something actually changed. |
 | `src/tmux/attachPty.ts` | Wraps `node-pty` running `tmux attach-session -t <name>` for whichever session is currently active. Disposable — killing it only detaches the tmux client, the session keeps running. |
 | `src/sessionStore.ts` | In-host mirror of session state + the active-session pointer. Owns create/kill/killAll and the "exited session" grace-period auto-removal (see Lifecycle below). |
-| `src/sessionTree.ts` | `TreeDataProvider` for the `agentSessions.list` view. Appends a trailing `NewSessionTreeItem` per configured agent after the real `SessionTreeItem`s, so "start a new one" is always one click without a separate view — see below. |
+| `src/sessionTree.ts` | `TreeDataProvider` for the `agentSessions.list` view. Renders a `SessionTreeNode[]` layout: by default the real `SessionTreeItem`s followed by a `NewSessionTreeItem` per configured agent (see below), or one set by a user module (`api.views.setSessionLayout`). Keeps parent/child maps so nested layouts work with `reveal()`, and appends any session a layout omits. |
 | `src/terminalPanel.ts` | The single reused `WebviewPanel` + its ext↔webview protocol. |
 | `src/webview/main.ts` | Browser-side: xterm.js + fit addon, posts `input`/`resize`, renders `data`/`setActiveSession`/`clear`. |
+| `src/settings.ts` | Effective `agentSessions.*` settings: the user dir's `config.json` overlays VS Code settings key by key. `getSetting` / `updateSetting` / `onDidChangeSetting` are the only way core code touches those settings. |
+| `src/userLayer/userDir.ts` | Resolves and scaffolds the user dir: rewrites core-managed files (`AGENTS.md`, `.core/`), creates missing user-owned files from `resources/user-layer/templates/`. |
+| `src/userLayer/loader.ts` | `UserLayer`: loads `config.json` into the overlay, loads/unloads modules in `extensions/` with a per-module api object, watches both for changes, writes `.state/status.json`. |
+| `src/userLayer/hooks.ts` | Registries for user hooks (launch, display name, tree decoration), runtime agents and user actions, plus the try/catch wrappers the core calls them through. |
+| `src/userLayer/views.ts`, `nodes.ts` | Custom view slots: `agentSessions.slot1..5` are declared in `package.json`, hidden by `agentSessions.slotN.active` context keys until `api.views.createView` claims one and supplies title/rows at runtime. `nodes.ts` is the TreeItem for user-defined rows plus the `nodeClick` / `nodeActions` commands. |
+| `src/userLayer/commands.ts`, `repo.ts` | Customize/open/reload/run-action/log/move-settings commands, and git/GitHub setup for the user dir. |
 | `src/webview/configMain.ts` | Browser-side for the Configure Agents panel: renders/edits agent cards, posts `save`/`pickCwd`/`pickIcon`/`resetDefaults`. |
 
 ### New-session rows live in the same tree, not a separate view
@@ -67,11 +73,38 @@ command, tooltip) with no webview involved. Suppressed entirely when tmux
 isn't available, so the existing "tmux not found" `viewsWelcome` still shows
 instead.
 
+## User layer
+
+Everything user-specific that must survive upgrades lives in the **user
+dir** (default `~/.agent-sessions`, setting `agentSessions.userDir`),
+outside the extension's install folder, which VS Code replaces on upgrade.
+User-facing details: [customizing.md](customizing.md); the agent-facing
+contract: [resources/user-layer/AGENTS.md](../resources/user-layer/AGENTS.md).
+
+Activation order matters: the user dir is scaffolded and `config.json` is
+loaded into the settings overlay **before** anything reads a setting (tmux
+path and config included); user extension modules load **after** the store
+has done its first poll, so `api.sessions.list()` is populated from the
+start. Hook changes (`onDidChangeHooks`) trigger a re-poll and tree refresh.
+
+Isolation: every user hook runs inside a try/catch (`hooks.ts`), a module
+whose `activate` throws or doesn't settle in 10s is unloaded and reported,
+and a broken `config.json` keeps the last good overlay. Hot reload clears
+`require.cache` for paths under the user dir only, then loads every module
+again.
+
+The public API is `resources/user-layer/agent-sessions.d.ts`, which the core
+imports types from directly so the two can't drift. It's copied into
+`<user dir>/.core/` at runtime, and `.vscodeignore` re-includes it despite
+the blanket `**/*.ts` exclusion.
+
 ## tmux session model
 
 - Isolated server: every command runs as `tmux -L agent-sessions …`, so this
   never touches a user's own tmux server.
 - One tmux session per agent, named `ag_<12-hex-id>`.
+- Every session's environment gets `AGENT_SESSIONS_USER_DIR` and
+  `AGENT_SESSIONS_SESSION_ID`, plus whatever `onWillCreateSession` hooks add.
 - Metadata lives in tmux user options, not a side-channel file:
   `@agentId` (which `AgentDefinition` launched it) and `@workspace` (a hash
   of the workspace folder paths, used to scope the session list per window).

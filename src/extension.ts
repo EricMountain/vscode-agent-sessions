@@ -1,14 +1,44 @@
 import * as vscode from "vscode";
 import { registerCommands } from "./commands";
 import { SessionStore } from "./sessionStore";
-import { SessionTreeItem, SessionTreeProvider } from "./sessionTree";
+import { SessionTreeProvider } from "./sessionTree";
+import { getSetting, onDidChangeSetting, registerSettingsListener } from "./settings";
 import { TerminalPanel, VIEW_TYPE } from "./terminalPanel";
 import { TmuxServer } from "./tmux/tmuxServer";
+import { registerUserLayerCommands } from "./userLayer/commands";
+import { onDidChangeHooks } from "./userLayer/hooks";
+import { UserLayer } from "./userLayer/loader";
+import { initLog, logLine } from "./userLayer/log";
+import { registerNodeCommands } from "./userLayer/nodes";
+import { ViewSlots } from "./userLayer/views";
+import { pathsFor, resolveUserDir, scaffoldUserDir } from "./userLayer/userDir";
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
-  const config = vscode.workspace.getConfiguration("agentSessions");
-  const tmuxPath = config.get<string>("tmuxPath", "tmux");
-  const tmux = new TmuxServer(tmuxPath, context.globalStorageUri.fsPath, config.get<string>("tmuxConfig", ""));
+  // The user layer (config.json + extensions/ in a user-owned folder outside
+  // the install dir) is set up first so config.json applies before anything
+  // reads a setting. See src/userLayer/ and resources/user-layer/AGENTS.md.
+  const output = vscode.window.createOutputChannel("Agent Sessions");
+  context.subscriptions.push(output, registerSettingsListener());
+  const userPaths = pathsFor(resolveUserDir());
+  let userDirReady = true;
+  try {
+    scaffoldUserDir(context.extensionPath, context.extension.packageJSON, userPaths);
+  } catch (error) {
+    userDirReady = false;
+    void vscode.window.showErrorMessage(
+      `Agent Sessions: could not set up the user config folder ${userPaths.root}: ${(error as Error).message}`
+    );
+  }
+  initLog(output, userPaths.state);
+  logLine(`Agent Sessions ${context.extension.packageJSON.version} activating; user dir ${userPaths.root}`);
+  const userLayer = new UserLayer(context, userPaths);
+  context.subscriptions.push(userLayer);
+  if (userDirReady) {
+    userLayer.loadConfigSync();
+  }
+
+  const tmuxPath = getSetting<string>("tmuxPath", "tmux");
+  const tmux = new TmuxServer(tmuxPath, context.globalStorageUri.fsPath, getSetting<string>("tmuxConfig", ""));
 
   const available = await tmux.isAvailable();
   await vscode.commands.executeCommand("setContext", "agentSessions.tmuxAvailable", available);
@@ -19,6 +49,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   }
 
   const store = new SessionStore(tmux, context);
+  store.sessionEnv = { AGENT_SESSIONS_USER_DIR: userPaths.root };
   context.subscriptions.push(store);
 
   const treeProvider = new SessionTreeProvider(store, available);
@@ -83,7 +114,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (!reveal && !treeView.visible) {
         return;
       }
-      const item = treeProvider.getChildren().find((entry) => entry instanceof SessionTreeItem && entry.session.id === id);
+      const item = treeProvider.findSessionItem(id);
       if (item) {
         void treeView.reveal(item, { select: true, focus: false }).then(undefined, () => undefined);
       }
@@ -133,17 +164,60 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   registerCommands(context, store, terminalPanel);
 
+  // Side-bar sections user modules can claim (api.views.createView). While
+  // any is shown, the session list needs a header of its own.
+  const viewSlots = new ViewSlots();
   context.subscriptions.push(
-    vscode.workspace.onDidChangeConfiguration((event) => {
-      if (event.affectsConfiguration("agentSessions.pollIntervalMs")) {
-        const intervalMs = vscode.workspace.getConfiguration("agentSessions").get<number>("pollIntervalMs", 1500);
-        store.poller.start(intervalMs);
+    viewSlots,
+    registerNodeCommands(),
+    viewSlots.onDidChangeClaims((count) => {
+      treeView.title = count > 0 ? "Sessions" : undefined;
+    })
+  );
+
+  userLayer.attach({
+    views: viewSlots,
+    store,
+    selectSession: (id) => {
+      store.setActive(id);
+      terminalPanel.show(id);
+    },
+    createSession: (agentId, options) => store.createSession(agentId, options),
+    sendText: (id, text, enter) => tmux.sendText(`ag_${id}`, text, enter),
+    capture: (id, scrollback) => tmux.capture(`ag_${id}`, scrollback),
+  });
+  registerUserLayerCommands(context, userLayer, store);
+
+  context.subscriptions.push(
+    onDidChangeSetting((affects) => {
+      if (affects("pollIntervalMs") && available) {
+        store.poller.start(getSetting<number>("pollIntervalMs", 1500));
       }
-      if (event.affectsConfiguration("agentSessions.tmuxConfig")) {
-        tmux.writeConfig(vscode.workspace.getConfiguration("agentSessions").get<string>("tmuxConfig", ""));
+      if (affects("tmuxConfig")) {
+        tmux.writeConfig(getSetting<string>("tmuxConfig", ""));
       }
-      if (event.affectsConfiguration("agentSessions.agents") || event.affectsConfiguration("agentSessions.defaultAgentId")) {
+      if (affects("agents") || affects("defaultAgentId") || affects("followTerminalTitle")) {
         treeProvider.refresh();
+        void store.poller.poll();
+      }
+    }),
+    // User extensions added/removed a displayName or decoration hook, or a
+    // runtime agent: recompute labels and redraw the list.
+    onDidChangeHooks(() => {
+      treeProvider.refresh();
+      if (available) {
+        void store.poller.poll();
+      }
+    }),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("agentSessions.userDir")) {
+        void vscode.window
+          .showInformationMessage("Agent Sessions: the user config folder changed. Reload the window to use it.", "Reload Window")
+          .then((choice) => {
+            if (choice) {
+              void vscode.commands.executeCommand("workbench.action.reloadWindow");
+            }
+          });
       }
     })
   );
@@ -152,7 +226,15 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     await store.start();
   }
   markStoreReady!();
-  if (available) {
+  if (userDirReady) {
+    // Not awaited: a slow user module mustn't hold up activation.
+    void userLayer.reloadExtensions("activation");
+    userLayer.startWatching();
+  }
+  // We activate on startup (so user extensions run even while the view is
+  // hidden), so only reattach here if the view is actually showing; otherwise
+  // onDidChangeVisibility reattaches when the user opens it.
+  if (available && treeView.visible) {
     const activeId = store.getActiveId();
     if (activeId && store.getSession(activeId)) {
       terminalPanel.show(activeId);

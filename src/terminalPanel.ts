@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { AttachPty } from "./tmux/attachPty";
 import { CursorVisibilityCoalescer } from "./tmux/cursorVisibilityCoalescer";
 import { SessionStore } from "./sessionStore";
+import { getSetting, onDidChangeSetting } from "./settings";
 import { ExtToWebviewMessage, WebviewToExtMessage } from "./types";
 
 export const VIEW_TYPE = "agentSessions.terminal";
@@ -14,11 +15,11 @@ const FALLBACK_FONT_SIZE = 14;
 const CURSOR_REDRAW_COALESCE_DELAY_MS = 200;
 
 function resolveCoalesceCursorRedraws(): boolean {
-  return vscode.workspace.getConfiguration("agentSessions").get<boolean>("coalesceCursorRedraws", true);
+  return getSetting<boolean>("coalesceCursorRedraws", true);
 }
 
 function resolveFontFamily(): string {
-  const custom = vscode.workspace.getConfiguration("agentSessions").get<string>("fontFamily", "").trim();
+  const custom = (getSetting<string>("fontFamily", "") ?? "").trim();
   if (custom) {
     return custom;
   }
@@ -36,7 +37,7 @@ function resolveFontFamily(): string {
 }
 
 function resolveFontSize(): number {
-  const custom = vscode.workspace.getConfiguration("agentSessions").get<number>("fontSize", 0);
+  const custom = getSetting<number>("fontSize", 0);
   if (custom > 0) {
     return custom;
   }
@@ -88,23 +89,29 @@ export class TerminalPanel implements vscode.Disposable {
         }
       })
     );
+    const postConfig = () =>
+      this.postMessage({
+        type: "config",
+        fontFamily: resolveFontFamily(),
+        fontSize: resolveFontSize(),
+        minimumContrastRatio: resolveMinimumContrastRatio(),
+      });
     this.disposables.push(
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (
-          event.affectsConfiguration("agentSessions.fontFamily") ||
           event.affectsConfiguration("terminal.integrated.fontFamily") ||
           event.affectsConfiguration("editor.fontFamily") ||
-          event.affectsConfiguration("agentSessions.fontSize") ||
           event.affectsConfiguration("terminal.integrated.fontSize") ||
           event.affectsConfiguration("editor.fontSize") ||
           event.affectsConfiguration("terminal.integrated.minimumContrastRatio")
         ) {
-          this.postMessage({
-            type: "config",
-            fontFamily: resolveFontFamily(),
-            fontSize: resolveFontSize(),
-            minimumContrastRatio: resolveMinimumContrastRatio(),
-          });
+          postConfig();
+        }
+      }),
+      // agentSessions.* values may come from the user dir's config.json too.
+      onDidChangeSetting((affects) => {
+        if (affects("fontFamily") || affects("fontSize")) {
+          postConfig();
         }
       })
     );

@@ -1,0 +1,7 @@
+# Written by the Agent Sessions core; regenerated on every activation.
+.core/
+AGENTS.md
+# Runtime state (status.json, log.txt).
+.state/
+node_modules/
+.DS_Store
