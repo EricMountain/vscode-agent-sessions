@@ -44,9 +44,12 @@ Activity Bar (TreeView)          Editor area (one reused webview tab)
 | `src/agentRegistry.ts` | Reads/writes `agentSessions.agents` and `agentSessions.defaultAgentId`, resolves a session's working directory and icon (codicon or custom image, as a native `iconPath` or a webview data URI). |
 | `src/agentsConfigPanel.ts` | The "Configure Agents" `WebviewPanel` (singleton) — form-based editor for the agent list and default agent, backed by the same config-update helpers in `agentRegistry.ts`. |
 | `src/naming.ts` | Turns a raw tmux pane title into a sanitized display name, with an ordinal fallback. |
-| `src/tmux/tmuxServer.ts` | Thin wrapper over the `tmux -L agent-sessions` CLI: create/list/kill/capture. Owns the bootstrap config file (see below). |
-| `src/tmux/poller.ts` | Polls `list-sessions` on an interval (default 1.5s, plus on focus/visibility) and emits `SessionState[]` only when something actually changed. |
-| `src/tmux/attachPty.ts` | Wraps `node-pty` running `tmux attach-session -t <name>` for whichever session is currently active. Disposable — killing it only detaches the tmux client, the session keeps running. |
+| `src/backend/types.ts` | `SessionBackend`: what the core needs from whatever hosts sessions (create/list/kill/send/capture, plus the command line of an interactive attach client). |
+| `src/backend/createBackend.ts` | Picks the backend from `agentSessions.backend` once per activation. |
+| `src/tmux/tmuxServer.ts` | The tmux backend: thin wrapper over the `tmux -L agent-sessions` CLI. Owns the bootstrap config file (see below). |
+| `src/herdr/herdrBackend.ts`, `rpc.ts` | The herdr-core backend: JSON-RPC to the core through one long-lived `hc connect` bridge (see below). |
+| `src/backend/poller.ts` | Polls the backend's session list on an interval (default 1.5s, plus on focus/visibility) and emits `SessionState[]` only when something actually changed. |
+| `src/backend/attachPty.ts` | Wraps `node-pty` running the backend's attach client (`tmux attach-session`, `hc attach`) for whichever session is currently active. Disposable — killing it only detaches the client, the session keeps running. If the client ends while its session still runs (user detached it), `TerminalPanel` attaches again. |
 | `src/sessionStore.ts` | In-host mirror of session state + the active-session pointer. Owns create/kill/killAll and the "exited session" grace-period auto-removal (see Lifecycle below). |
 | `src/sessionTree.ts` | `TreeDataProvider` for the `agentSessions.list` view. Renders a `SessionTreeNode[]` layout: by default the real `SessionTreeItem`s followed by a `NewSessionTreeItem` per configured agent (see below), or one set by a user module (`api.views.setSessionLayout`). Keeps parent/child maps so nested layouts work with `reveal()`, and appends any session a layout omits. |
 | `src/terminalPanel.ts` | The single reused `WebviewPanel` + its ext↔webview protocol. |
@@ -130,6 +133,28 @@ server. The default sets `status`, `history-limit`, `remain-on-exit`,
 
 `remain-on-exit on` is load-bearing, not cosmetic — see
 [learnings.md](learnings.md#tmux-remain-on-exit-is-load-bearing).
+
+## herdr-core session model
+
+With `agentSessions.backend: "herdr"`, sessions are terminals of a
+[herdr-core](https://herdr.dev/core/) core instead. The mapping:
+
+| tmux | herdr-core |
+|---|---|
+| `tmux -L agent-sessions` | `HC_SESSION=agent-sessions` (setting `herdrSession`): a separate core, launched detached (launchd/systemd) by the first `hc` call |
+| `new-session -c -e -x -y` | `terminal.run` with `cwd`, `env`, `size`, `no_parent`, `no_notify`; argv is `$SHELL -c "exec <command line>"`, as tmux runs it through the shell |
+| `@agentId` / `@workspace` options | labels `agentSessions=1`, `agentId`, `workspace`; `terminal.list` filters by them |
+| `remain-on-exit` + `pane_dead_status` | finished terminals stay listed (`state: "finished"`, `exit_code`, `finished_ms`) until `terminal.rm` |
+| `pane_title` | `title` (OSC 0/2) |
+| — | `status`: the program's own OSC 7501 report, surfaced as `SessionState.agentStatus` |
+| `send-keys` / `capture-pane` | `terminal.send` (paste + Enter only) / `terminal.read` |
+| `attach-session` | `hc attach ag_<id>` under node-pty (ctrl+\ detaches) |
+
+Calls go through **`hc connect`**, hc's stdin/stdout bridge to the core's
+JSON-RPC socket, rather than the socket itself: socket discovery (XDG
+runtime dir, Windows pipes) and starting the core stay hc's business, and
+the CLI's `hc ls --json` leaves out the labels and status that RPC
+`terminal.list` returns. `hc schema` prints the full API.
 
 ## Lifecycle
 

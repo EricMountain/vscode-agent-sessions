@@ -1,34 +1,10 @@
 import { execFile } from "child_process";
-import * as crypto from "crypto";
 import * as fs from "fs";
 import * as path from "path";
-
-export interface SessionLaunch {
-  id: string;
-  agentId: string;
-  command: string;
-  args: string[];
-  env: Record<string, string>;
-}
+import { AttachCommand, BackendSessionInfo, SESSION_PREFIX, SessionBackend, SessionLaunch, sessionName } from "../backend/types";
 
 export const SOCKET_NAME = "agent-sessions";
 const FIELD_SEP = "\x1f";
-
-export interface TmuxSessionInfo {
-  tmuxName: string;
-  id: string;
-  agentId: string;
-  workspace: string;
-  dead: boolean;
-  exitCode: number | undefined;
-  title: string;
-  created: number;
-  // Unix seconds the pane died, from tmux's own `pane_dead_time`; undefined
-  // if alive or if the running tmux version doesn't report it.
-  deadAt: number | undefined;
-  // Directory the session was created in (`new-session -c`).
-  cwd: string;
-}
 
 function execFileAsync(command: string, args: string[]): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
@@ -56,7 +32,10 @@ function isNoServerError(error: unknown): boolean {
   return /no server running on|error connecting to/i.test(stderr);
 }
 
-export class TmuxServer {
+export class TmuxServer implements SessionBackend {
+  readonly kind = "tmux" as const;
+  readonly label = "tmux";
+
   private readonly configPath: string;
 
   // The config text is user-editable (agentSessions.tmuxConfig). tmux applies
@@ -92,9 +71,8 @@ export class TmuxServer {
     workspaceKey: string,
     cols: number,
     rows: number
-  ): Promise<{ id: string; tmuxName: string }> {
-    const id = launch.id || crypto.randomBytes(6).toString("hex");
-    const tmuxName = `ag_${id}`;
+  ): Promise<void> {
+    const tmuxName = sessionName(launch.id);
     const commandLine = [launch.command, ...launch.args].map(shellQuote).join(" ");
 
     const args = ["new-session", "-d", "-s", tmuxName, "-c", cwd, "-x", String(cols), "-y", String(rows)];
@@ -105,10 +83,9 @@ export class TmuxServer {
     await this.run(args);
     await this.run(["set-option", "-t", tmuxName, "@agentId", launch.agentId]);
     await this.run(["set-option", "-t", tmuxName, "@workspace", workspaceKey]);
-    return { id, tmuxName };
   }
 
-  async listSessions(workspaceKey?: string): Promise<TmuxSessionInfo[]> {
+  async listSessions(workspaceKey?: string): Promise<BackendSessionInfo[]> {
     const format = [
       "#{session_name}",
       "#{@agentId}",
@@ -129,13 +106,13 @@ export class TmuxServer {
       }
       throw error;
     }
-    const sessions: TmuxSessionInfo[] = [];
+    const sessions: BackendSessionInfo[] = [];
     for (const line of stdout.split("\n")) {
       if (!line.trim()) {
         continue;
       }
       const [tmuxName, agentId, workspace, deadFlag, exitStatus, title, created, deadTime, cwd] = line.split(FIELD_SEP);
-      if (!tmuxName?.startsWith("ag_")) {
+      if (!tmuxName?.startsWith(SESSION_PREFIX)) {
         continue;
       }
       if (workspaceKey && workspace !== workspaceKey) {
@@ -143,8 +120,8 @@ export class TmuxServer {
       }
       const dead = deadFlag === "1";
       sessions.push({
-        tmuxName,
-        id: tmuxName.slice("ag_".length),
+        name: tmuxName,
+        id: tmuxName.slice(SESSION_PREFIX.length),
         agentId: agentId ?? "",
         workspace: workspace ?? "",
         dead,
@@ -153,6 +130,8 @@ export class TmuxServer {
         created: Number(created) || 0,
         deadAt: dead && deadTime ? Number(deadTime) || undefined : undefined,
         cwd: cwd ?? "",
+        // Only the program can say this, and tmux has no channel for it.
+        agentStatus: undefined,
       });
     }
     sessions.sort((a, b) => a.created - b.created);
@@ -183,5 +162,17 @@ export class TmuxServer {
     } catch {
       // Already gone.
     }
+  }
+
+  attachCommand(tmuxName: string): AttachCommand {
+    return {
+      file: this.tmuxPath,
+      args: ["-L", SOCKET_NAME, "attach-session", "-t", tmuxName],
+      env: process.env as Record<string, string>,
+    };
+  }
+
+  dispose(): void {
+    // Nothing held open: every call is a one-shot tmux invocation.
   }
 }

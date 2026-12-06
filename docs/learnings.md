@@ -79,6 +79,46 @@ blank (dark, theme-colored) screen rather than a flash, and in practice
 tmux's attach + first redraw completes in well under the time it takes to
 notice.
 
+## herdr-core backend
+
+Probed against hc 0.1.23 before writing the backend; the docs at the time
+didn't settle these.
+
+### `hc run` doesn't take env, and blocks
+
+The CLI `run` has no `--env` and does not pass the caller's environment to
+the program (a probe's `$FOO` came out empty). RPC `terminal.run` takes
+`env`, plus `size`, which is one reason the backend speaks RPC. The CLI also
+waits for the program unless `--bg`; RPC doesn't wait unless `wait: true`.
+
+### Use `no_parent`, or the agent dies with whoever launched it
+
+A terminal started from inside another hc terminal becomes its child: it
+ends with its parent and its parent gets notes typed into it. The extension
+host may itself be running under an hc terminal (VS Code launched from one),
+so every session is created with `no_parent` and `no_notify`, and the
+bridge's env drops `HC_TERMINAL_ID` and `HC_SOCKET`.
+
+### `hc ls --json` is a summary; `terminal.list` is the record
+
+`hc ls` prints `status` as a bare word and omits `labels` and `title`. The
+RPC result is full `Terminal` records with `status` as an object
+(`state`, `app`, `msg`, `kind`, `progress`).
+
+### The attach client ends on detach and on exit, both with code 0
+
+`hc attach` exits 0 after ctrl+\ (`[detached from ag_…]`) and when the
+program ends (`[ag_… finished: exited]`). It fails (exit 11) on a finished
+terminal. So `TerminalPanel` decides whether to reattach from a fresh poll,
+not from the client's exit code.
+
+### No "type without Enter"
+
+`terminal.send` always pastes then presses Enter, after a person's unsent
+draft or ~3 s of quiet, and refuses a `blocked` program unless `force`;
+`terminal.keys` presses named keys only. `sendText(..., enter: false)`
+therefore rejects under herdr instead of approximating it.
+
 ## Packaging
 
 ### `.vscodeignore` almost shipped a broken extension

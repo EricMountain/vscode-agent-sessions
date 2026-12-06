@@ -53,6 +53,8 @@ often as you like, the agents keep running and reattach automatically.
 - [tmux](https://github.com/tmux/tmux) reachable on `PATH` (or point
   `agentSessions.tmuxPath` at it). The extension checks `tmux -V` on
   activation and disables "New Agent Session" with an error if it's missing.
+  Or, instead of tmux, [herdr-core](https://herdr.dev/core/) with
+  `agentSessions.backend` set to `"herdr"` (see below).
 - At least one agent CLI installed and on `PATH` — defaults include `claude`
   (Claude Code), `codex`, `opencode`, and `pi`; only the ones you actually
   have installed matter, and unwanted defaults can be removed via Configure
@@ -91,12 +93,37 @@ and can be kept in git; see [docs/customizing.md](docs/customizing.md):
 | `agentSessions.defaultAgentId` | `"claude-code"` | Id of the agent launched by the toolbar "+" and by `New Agent Session` when invoked with no explicit agent. Pick a specific type instead via the "New session" rows at the bottom of the session list. |
 | `agentSessions.followTerminalTitle` | `true` | Derive the session label from the agent's own terminal title (OSC 0/2) instead of a static `"<label> N"` name. |
 | `agentSessions.confirmKill` | `false` | Ask before killing a single session. `Kill All Agent Sessions` always confirms via a modal, regardless of this setting. |
+| `agentSessions.backend` | `"tmux"` | What hosts the sessions: `"tmux"`, or `"herdr"` for a [herdr-core](https://herdr.dev/core/) core (see below). Window reload. |
 | `agentSessions.tmuxPath` | `"tmux"` | Path to the tmux binary, if not on `PATH`. |
+| `agentSessions.herdrPath` | `"hc"` | Path to herdr-core's `hc`, if not on `PATH`. |
+| `agentSessions.herdrSession` | `"agent-sessions"` | herdr-core session (`HC_SESSION`) for the sessions. `"default"` shares the core your shell's `hc` and the herdr apps use. |
 | `agentSessions.pollIntervalMs` | `1500` | Background poll interval for session state/title updates (also polls on window focus and when the view becomes visible). |
 | `agentSessions.fontFamily` | `""` | Terminal pane font. Empty inherits `terminal.integrated.fontFamily`, then `editor.fontFamily`, then falls back to `\"CaskaydiaCove Nerd Font Mono\"`. Applies live — no reload needed. |
 | `agentSessions.userDir` | `""` (= `~/.agent-sessions`) | Your customization folder; see [docs/customizing.md](docs/customizing.md). Only settable here. |
 | `agentSessions.autoReloadUserExtensions` | `true` | Reload user extension modules when files under `extensions/` change. |
 | `agentSessions.coalesceCursorRedraws` | `true` | Collapse rapid cursor show/hide escape sequences (e.g. Claude Code's animated status line redrawing several times a second while processing) into a single change after a brief pause, instead of flashing the cursor on every redraw. Disable to forward every cursor visibility change unmodified. |
+
+## herdr-core backend
+
+With `"agentSessions.backend": "herdr"`, sessions are
+[herdr-core](https://herdr.dev/core/) terminals instead of tmux sessions:
+`hc` must be installed (`curl -fsSL https://releases.herdr.dev/core/install.sh | sh`).
+The core runs detached from VS Code, so sessions survive reloads and quits
+just as with tmux. In addition:
+
+- Agents that report their state with OSC 7501 (the herdr Program Status
+  Protocol) show it in the session list: `working`, `blocked: permission`,
+  `done`... Nothing is guessed from the screen; an agent that doesn't
+  report shows no status.
+- Inspect or drive sessions from a shell with
+  `HC_SESSION=agent-sessions hc ls` / `hc attach ag_<id>`, or set
+  `agentSessions.herdrSession` to `"default"` to share the core the herdr
+  apps use.
+- In the terminal tab, `ctrl+\` is hc's detach key: the tab reattaches by
+  itself.
+
+Switching backends doesn't move running sessions: they keep running in the
+backend they started in and reappear when you switch back.
 
 ## Uninstalling / cleaning up
 
@@ -109,7 +136,8 @@ tmux -L agent-sessions kill-server
 ```
 
 (or run `Agent Sessions: Kill All Agent Sessions` before uninstalling). The
-tmux server also exits on its own once its last session ends.
+tmux server also exits on its own once its last session ends. With the
+herdr backend: `HC_SESSION=agent-sessions hc server stop`.
 
 ## Troubleshooting
 

@@ -2,8 +2,8 @@ import * as crypto from "crypto";
 import * as vscode from "vscode";
 import { getAgentDefinition, resolveCwd } from "./agentRegistry";
 import { getSetting } from "./settings";
-import { SessionPoller } from "./tmux/poller";
-import { TmuxServer } from "./tmux/tmuxServer";
+import { SessionPoller } from "./backend/poller";
+import { SessionBackend } from "./backend/types";
 import { SessionState } from "./types";
 import { runWillCreate } from "./userLayer/hooks";
 
@@ -30,7 +30,7 @@ export class SessionStore implements vscode.Disposable {
   private static readonly ORPHAN_SWEEP_INTERVAL_MS = 60_000;
 
   // The very first poll after activation has no "last known good" list to
-  // fall back on yet (poller.lastGoodStates starts empty), so a tmux hiccup
+  // fall back on yet (poller.lastGoodStates starts empty), so a backend hiccup
   // exactly at startup would otherwise be taken at face value as "zero
   // sessions" and wipe out a remembered activeId for good. Give it a few
   // short retries before believing that.
@@ -49,9 +49,9 @@ export class SessionStore implements vscode.Disposable {
   readonly poller: SessionPoller;
   readonly workspaceKey: string;
 
-  constructor(private readonly tmux: TmuxServer, private readonly context: vscode.ExtensionContext) {
+  constructor(private readonly backend: SessionBackend, private readonly context: vscode.ExtensionContext) {
     this.workspaceKey = workspaceKeyFor(context);
-    this.poller = new SessionPoller(tmux, this.workspaceKey);
+    this.poller = new SessionPoller(backend, this.workspaceKey);
     this.poller.onDidChange((sessions) => this.handlePollUpdate(sessions));
     this.activeId = context.workspaceState.get<string>(ACTIVE_SESSION_KEY);
   }
@@ -78,17 +78,22 @@ export class SessionStore implements vscode.Disposable {
       }
     }
     void vscode.window.showWarningMessage(
-      "Agent Sessions: couldn't reach tmux after several attempts - existing sessions may not be shown until this resolves."
+      `Agent Sessions: couldn't reach ${this.backend.label} after several attempts - existing sessions may not be shown until this resolves.`
     );
     return sessions;
   }
 
-  // Cleans up dead tmux sessions left behind by workspaces no window is
+  // Cleans up dead sessions left behind by workspaces no window is
   // polling anymore (closed, crashed, or reloaded before its own reap timer
   // fired). Sessions belonging to a workspace that's still open are left
   // alone here — that window's own reconcileExits handles them promptly.
   private async reapOrphanedSessions(): Promise<void> {
-    const all = await this.tmux.listSessions();
+    let all;
+    try {
+      all = await this.backend.listSessions();
+    } catch {
+      return; // The regular poll reports backend failures.
+    }
     const nowSec = Date.now() / 1000;
     const orphans = all.filter(
       (s) =>
@@ -97,7 +102,7 @@ export class SessionStore implements vscode.Disposable {
         s.deadAt !== undefined &&
         nowSec - s.deadAt > SessionStore.ORPHAN_GRACE_SEC
     );
-    await Promise.all(orphans.map((s) => this.tmux.killSession(s.tmuxName)));
+    await Promise.all(orphans.map((s) => this.backend.killSession(s.name)));
   }
 
   private handlePollUpdate(sessions: SessionState[]): void {
@@ -135,7 +140,7 @@ export class SessionStore implements vscode.Disposable {
       }
       const timer = setTimeout(() => {
         this.pendingRemoval.delete(session.id);
-        void this.tmux.killSession(session.tmuxName).then(() => this.poller.poll());
+        void this.backend.killSession(session.name).then(() => this.poller.poll());
       }, SessionStore.EXIT_GRACE_MS);
       this.pendingRemoval.set(session.id, timer);
     }
@@ -179,7 +184,7 @@ export class SessionStore implements vscode.Disposable {
       env: { ...this.sessionEnv, AGENT_SESSIONS_SESSION_ID: id, ...(agent.env ?? {}) },
     };
     await runWillCreate(launch);
-    await this.tmux.createSession(
+    await this.backend.createSession(
       { id, agentId: agent.id, command: agent.command, args: launch.args, env: launch.env },
       launch.cwd,
       this.workspaceKey,
@@ -197,13 +202,13 @@ export class SessionStore implements vscode.Disposable {
     if (!session) {
       return;
     }
-    await this.tmux.killSession(session.tmuxName);
+    await this.backend.killSession(session.name);
     const sessions = await this.poller.poll();
     this.handlePollUpdate(sessions);
   }
 
   async killAll(): Promise<void> {
-    await Promise.all(this.sessions.map((s) => this.tmux.killSession(s.tmuxName)));
+    await Promise.all(this.sessions.map((s) => this.backend.killSession(s.name)));
     const sessions = await this.poller.poll();
     this.handlePollUpdate(sessions);
   }

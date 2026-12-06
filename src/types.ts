@@ -9,17 +9,22 @@ export interface AgentDefinition {
   env?: Record<string, string>;
 }
 
+import type { AgentStatus, BackendKind } from "./backend/types";
+
 export type SessionStatus = "running" | "exited";
 
 export interface SessionState {
   id: string;
-  tmuxName: string;
+  /** Backend-side name, `ag_<id>`. */
+  name: string;
+  backend: BackendKind;
   agentId: string;
   title: string;
   displayName: string;
   cwd: string;
   status: SessionStatus;
   exitCode: number | undefined;
+  agentStatus: AgentStatus | undefined;
   cols: number;
   rows: number;
 }

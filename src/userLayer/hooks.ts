@@ -75,13 +75,15 @@ export const registry = {
 export function toInfo(session: SessionState): SessionInfo {
   return {
     id: session.id,
-    tmuxName: session.tmuxName,
+    tmuxName: session.name,
+    backend: session.backend,
     agentId: session.agentId,
     title: session.title,
     displayName: session.displayName,
     cwd: session.cwd,
     status: session.status,
     exitCode: session.exitCode,
+    agentStatus: session.agentStatus ? { ...session.agentStatus } : undefined,
   };
 }
 

@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
-import { AttachPty } from "./tmux/attachPty";
+import { AttachPty } from "./backend/attachPty";
+import { SessionBackend } from "./backend/types";
 import { CursorVisibilityCoalescer } from "./tmux/cursorVisibilityCoalescer";
 import { SessionStore } from "./sessionStore";
 import { getSetting, onDidChangeSetting } from "./settings";
@@ -13,6 +14,11 @@ const FALLBACK_FONT_SIZE = 14;
 // on. Comfortably above the ~130ms frame interval measured for Claude
 // Code's status-line spinner, so a continuous burst never gets through.
 const CURSOR_REDRAW_COALESCE_DELAY_MS = 200;
+// An attach client that ends while its session is still running was detached
+// (hc's ctrl+\, tmux's prefix-d) rather than ended by its session: attach
+// again. Only after it has lived this long, so a client that can't attach at
+// all doesn't loop.
+const REATTACH_MIN_LIFETIME_MS = 1000;
 
 function resolveCoalesceCursorRedraws(): boolean {
   return getSetting<boolean>("coalesceCursorRedraws", true);
@@ -75,7 +81,7 @@ export class TerminalPanel implements vscode.Disposable {
 
   constructor(
     private readonly context: vscode.ExtensionContext,
-    private readonly tmuxPath: string,
+    private readonly backend: SessionBackend,
     private readonly store: SessionStore
   ) {
     this.disposables.push(this.onDidBecomeActiveEmitter);
@@ -307,11 +313,13 @@ export class TerminalPanel implements vscode.Disposable {
     }
     this.teardownAttach();
 
-    // No capture-pane prefill here: tmux always fully repaints a newly
-    // attached client itself, so painting our own snapshot first just
-    // means the screen gets drawn twice in quick succession (snapshot,
-    // then tmux's own redraw) — visible as a brief flicker on switch.
-    const attachPty = new AttachPty(this.tmuxPath, session.tmuxName, this.cols, this.rows);
+    // No capture-pane prefill here: the backend's client (tmux, hc) always
+    // fully repaints a newly attached client itself, so painting our own
+    // snapshot first just means the screen gets drawn twice in quick
+    // succession (snapshot, then the client's redraw) — visible as a brief
+    // flicker on switch.
+    const attachPty = new AttachPty(this.backend.attachCommand(session.name), this.cols, this.rows);
+    const attachedAt = Date.now();
     this.attachPty = attachPty;
     const cursorCoalescer = new CursorVisibilityCoalescer(
       CURSOR_REDRAW_COALESCE_DELAY_MS,
@@ -329,12 +337,26 @@ export class TerminalPanel implements vscode.Disposable {
       }
     });
     attachPty.onExit(() => {
-      if (this.attachPty === attachPty) {
-        this.attachPty = undefined;
+      if (this.attachPty !== attachPty) {
+        return;
+      }
+      this.attachPty = undefined;
+      if (Date.now() - attachedAt >= REATTACH_MIN_LIFETIME_MS) {
+        void this.reattachIfStillRunning(sessionId);
       }
     });
 
     this.postMessage({ type: "setActiveSession" });
+  }
+
+  private async reattachIfStillRunning(sessionId: string): Promise<void> {
+    // Ask the backend rather than trust the last poll: the client usually
+    // ends because the program just did, before any poll has seen it.
+    await this.store.poller.poll();
+    const session = this.store.getSession(sessionId);
+    if (this.sessionId === sessionId && !this.attachPty && session?.status === "running") {
+      this.activate(sessionId);
+    }
   }
 
   private teardownAttach(): void {

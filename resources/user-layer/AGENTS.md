@@ -9,7 +9,9 @@
 You are in the **user dir** of the *Agent Sessions* VS Code extension (by
 default `~/.agent-sessions`; the path is also in `$AGENT_SESSIONS_USER_DIR`
 inside every session the extension starts). The extension runs coding agents
-(maybe you) in tmux sessions shown in a VS Code side bar and terminal tab.
+(maybe you) in sessions shown in a VS Code side bar and terminal tab. The
+sessions live outside VS Code in a *backend*: a private tmux server by
+default, or a herdr-core core (`backend: "herdr"`).
 
 This folder is how the extension is reconfigured and extended **live, while
 VS Code is running**, without touching the extension's own code. Everything
@@ -67,11 +69,14 @@ warning in `status.json`.
 | `defaultAgentId` | Agent started by the toolbar "+" button. | immediately |
 | `followTerminalTitle` | Label sessions from the agent's terminal title. | next poll |
 | `confirmKill` | Ask before killing a session. | immediately |
-| `pollIntervalMs` | How often tmux is polled. | immediately |
+| `pollIntervalMs` | How often the backend is polled. | immediately |
 | `fontFamily`, `fontSize` | Terminal tab font; empty/0 inherit VS Code's terminal font. | immediately |
 | `coalesceCursorRedraws` | Smooth cursor flicker from animated status lines. | immediately |
 | `tmuxConfig` | Contents of the extension's private tmux.conf. **Keep `remain-on-exit on`.** | only when the tmux server restarts, which kills every session: tell the user rather than forcing it |
 | `tmuxPath` | tmux binary. | window reload |
+| `backend` | `"tmux"` or `"herdr"` (herdr-core). Sessions in the other backend keep running but aren't shown. | window reload |
+| `herdrPath` | herdr-core client `hc`. | window reload |
+| `herdrSession` | herdr-core session (`HC_SESSION`) hosting the sessions; `"default"` shares the user's own core. | window reload |
 
 Example:
 
@@ -220,8 +225,11 @@ rows) and `badge` (number on the activity-bar icon), plus `refresh()`.
   trivially cheap.
 - `activate` must settle within 10 seconds or the module is marked failed.
 - Don't kill the session you're running in (`$AGENT_SESSIONS_SESSION_ID`), and
-  don't run `tmux -L agent-sessions kill-server`: that ends every agent,
-  including you.
+  don't run `tmux -L agent-sessions kill-server` (or `hc server stop` on
+  the extension's herdr-core session): that ends every agent, including you.
+- With the herdr backend, `api.sessions.sendText` only works with
+  `{ enter: true }`, and `session.agentStatus` carries what the agent reports
+  about itself (working, blocked, done...). Under tmux it is always absent.
 - Don't change `item.id`, `item.command` or `item.contextValue` in
   `decorateSessionItem` (they're reset anyway).
 - Ask the user before adding anything that sends data off the machine or
@@ -300,7 +308,10 @@ extension regenerates. When the folder is a repo:
 Every session started by the extension has:
 
 - `AGENT_SESSIONS_USER_DIR`: absolute path of this folder.
-- `AGENT_SESSIONS_SESSION_ID`: this session's id (tmux session `ag_<id>` on socket `agent-sessions`).
+- `AGENT_SESSIONS_SESSION_ID`: this session's id. The backend names the
+  session `ag_<id>`: a tmux session on socket `agent-sessions`, or a
+  herdr-core terminal (`HC_SESSION=agent-sessions hc get ag_<id>`, or the
+  `herdrSession` setting's value).
 
 The **Customize with an Agent...** command (sparkle icon in the Agent
 Sessions view) starts an agent with this folder as its working directory:

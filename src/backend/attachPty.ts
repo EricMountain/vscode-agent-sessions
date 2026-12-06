@@ -1,6 +1,6 @@
 import * as pty from "@homebridge/node-pty-prebuilt-multiarch";
 import * as vscode from "vscode";
-import { SOCKET_NAME } from "./tmuxServer";
+import { AttachCommand } from "./types";
 
 export class AttachPty implements vscode.Disposable {
   private readonly proc: pty.IPty;
@@ -10,13 +10,15 @@ export class AttachPty implements vscode.Disposable {
   readonly onExit = this.onExitEmitter.event;
   private disposed = false;
 
-  constructor(tmuxPath: string, tmuxName: string, cols: number, rows: number) {
-    this.proc = pty.spawn(tmuxPath, ["-L", SOCKET_NAME, "attach-session", "-t", tmuxName], {
+  // The backend's own interactive client (`tmux attach-session`, `hc attach`)
+  // under a PTY: it does the terminal emulation and repaints on attach.
+  constructor(command: AttachCommand, cols: number, rows: number) {
+    this.proc = pty.spawn(command.file, command.args, {
       name: "xterm-256color",
       cols,
       rows,
       cwd: process.env.HOME ?? process.cwd(),
-      env: process.env as Record<string, string>,
+      env: command.env,
     });
     this.proc.onData((data) => this.onDataEmitter.fire(data));
     this.proc.onExit(() => {

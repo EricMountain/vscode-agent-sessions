@@ -33,7 +33,7 @@ export interface AgentDefinition {
   id: string;
   /** Display name, used as a fallback session label. */
   label: string;
-  /** Executable to launch. Run through the user's $SHELL by tmux. */
+  /** Executable to launch. Run through the user's $SHELL, whichever backend hosts it. */
   command: string;
   args?: string[];
   /** Codicon id, e.g. "terminal", "rocket". Ignored when iconPath is set. */
@@ -45,21 +45,53 @@ export interface AgentDefinition {
   env?: Record<string, string>;
 }
 
+/** Which program hosts the sessions (setting `backend`). */
+export type BackendKind = "tmux" | "herdr";
+
+/**
+ * What a program says about itself through OSC 7501, the herdr Program
+ * Status Protocol. Words are the program's own; nothing is inferred from
+ * the screen, so a program that never reports has no status.
+ */
+export interface AgentStatus {
+  /** "idle", "working", "done", "blocked" or "error". */
+  state: string;
+  /** The reporting program, e.g. "claude". */
+  app?: string;
+  /** Free text, e.g. what it is waiting for. */
+  msg?: string;
+  /** When blocked: "permission", "question" or "auth", if the program said. */
+  kind?: string;
+  /** 0..100, when working or blocked, if the program said. */
+  progress?: number;
+}
+
 export interface SessionInfo {
-  /** 12 hex chars; also the suffix of the tmux session name. */
+  /** 12 hex chars; also the suffix of the session name. */
   id: string;
-  /** tmux session name, `ag_<id>`, on socket `tmux -L agent-sessions`. */
+  /**
+   * The session's name in its backend, `ag_<id>`: a tmux session on socket
+   * `tmux -L agent-sessions`, or a herdr-core terminal name (see `backend`).
+   * Named for tmux, which came first.
+   */
   tmuxName: string;
+  /** Which backend hosts it. Absent from cores older than this field: assume "tmux". */
+  backend?: BackendKind;
   /** Which AgentDefinition launched it. */
   agentId: string;
   /** Raw terminal title the agent set (OSC 0/2). */
   title: string;
   /** Label shown in the session list (after displayName hooks). */
   displayName: string;
-  /** Directory the session was started in (tmux session_path). */
+  /** Directory the session was started in. */
   cwd: string;
   status: "running" | "exited";
   exitCode: number | undefined;
+  /**
+   * The agent's own report of what it is doing, while running. Only the
+   * herdr backend carries it, and only for programs that report (OSC 7501).
+   */
+  agentStatus?: AgentStatus;
 }
 
 /**
@@ -229,7 +261,12 @@ export interface AgentSessionsApi {
     /** Show a session in the terminal panel. */
     select(id: string): void;
     kill(id: string): Promise<void>;
-    /** Type text into a session, literally. `enter: true` presses Enter afterwards. */
+    /**
+     * Type text into a session, literally. `enter: true` presses Enter
+     * afterwards. With the herdr backend, `enter` must be true (it rejects
+     * otherwise), and text waits for a person's unsent draft or a short
+     * quiet spell before it is typed.
+     */
     sendText(id: string, text: string, options?: { enter?: boolean }): Promise<void>;
     /** Plain-text contents of the visible screen plus `scrollback` lines of history. */
     capture(id: string, options?: { scrollback?: number }): Promise<string>;
