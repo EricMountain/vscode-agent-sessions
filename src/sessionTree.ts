@@ -12,8 +12,8 @@ export class SessionTreeItem extends vscode.TreeItem {
     super(session.displayName, vscode.TreeItemCollapsibleState.None);
     this.id = session.id;
     this.contextValue = "session";
-    this.description = session.status === "exited" ? "exited" : isActive ? "•" : undefined;
-    this.tooltip = session.title || session.displayName;
+    this.description = describeSession(session, isActive);
+    this.tooltip = sessionTooltip(session);
     const agent = getAgentDefinition(session.agentId);
     this.iconPath = agent ? resolveAgentTreeIcon(agent) : new vscode.ThemeIcon("terminal");
     this.command = {
@@ -23,6 +23,35 @@ export class SessionTreeItem extends vscode.TreeItem {
     };
     applyDecorations(session, this);
   }
+}
+
+// The agent's own status (herdr backend, OSC 7501), e.g. "• blocked: permission".
+function describeSession(session: SessionState, isActive: boolean): string | undefined {
+  if (session.status === "exited") {
+    return "exited";
+  }
+  const status = session.agentStatus;
+  let text = "";
+  if (status) {
+    text = status.state === "blocked" && status.kind ? `blocked: ${status.kind}` : status.state;
+    if (typeof status.progress === "number" && (status.state === "working" || status.state === "blocked")) {
+      text += ` ${status.progress}%`;
+    }
+  }
+  if (isActive) {
+    text = text ? `• ${text}` : "•";
+  }
+  return text || undefined;
+}
+
+function sessionTooltip(session: SessionState): string {
+  const lines = [session.title || session.displayName];
+  const status = session.agentStatus;
+  if (status) {
+    const who = status.app ? `${status.app}: ` : "";
+    lines.push(`${who}${status.state}${status.msg ? ` — ${status.msg}` : ""}`);
+  }
+  return lines.join("\n");
 }
 
 // Always-present rows (by default after the real sessions) so "start a new
@@ -68,7 +97,7 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<AgentSession
   private readonly parentOf = new Map<AgentSessionsTreeItem, AgentSessionsTreeItem | undefined>();
   private readonly sessionItems = new Map<string, SessionTreeItem>();
 
-  constructor(private readonly store: SessionStore, private readonly tmuxAvailable: boolean) {
+  constructor(private readonly store: SessionStore, private readonly backendAvailable: boolean) {
     this.store.onDidChangeSessions(() => this.refresh());
     this.store.onDidChangeActive(() => this.refresh());
   }
@@ -103,7 +132,7 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<AgentSession
 
   private defaultLayout(): SessionTreeNode[] {
     const sessions: SessionTreeNode[] = this.store.getSessions().map((s) => ({ type: "session", sessionId: s.id }));
-    const newRows: SessionTreeNode[] = this.tmuxAvailable
+    const newRows: SessionTreeNode[] = this.backendAvailable
       ? getAgentDefinitions().map((agent) => ({ type: "newSession", agentId: agent.id }))
       : [];
     if (sessions.length === 0 || newRows.length === 0) {
@@ -154,7 +183,7 @@ export class SessionTreeProvider implements vscode.TreeDataProvider<AgentSession
           break;
         }
         case "newSession": {
-          const agent = this.tmuxAvailable ? getAgentDefinition(node.agentId) : undefined;
+          const agent = this.backendAvailable ? getAgentDefinition(node.agentId) : undefined;
           if (agent && claimId(`new-session:${agent.id}`)) {
             item = new NewSessionTreeItem(agent, agent.id === defaultAgentId, `new-session:${agent.id}`);
           }

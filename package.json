@@ -68,12 +68,17 @@
       {
         "view": "agentSessions.list",
         "contents": "No agent sessions yet.\n[New Agent Session](command:agentSessions.newSession)",
-        "when": "agentSessions.tmuxAvailable"
+        "when": "agentSessions.backendAvailable"
       },
       {
         "view": "agentSessions.list",
-        "contents": "tmux was not found on PATH.\nAgent Sessions requires tmux to persist sessions across window reloads.\n[Check tmux path setting](command:workbench.action.openSettings?%22agentSessions.tmuxPath%22)",
-        "when": "!agentSessions.tmuxAvailable"
+        "contents": "tmux was not found on PATH.\nAgent Sessions requires tmux to persist sessions across window reloads.\n[Check tmux path setting](command:workbench.action.openSettings?%22agentSessions.tmuxPath%22)\n[Choose session backend](command:workbench.action.openSettings?%22agentSessions.backend%22)",
+        "when": "!agentSessions.backendAvailable && agentSessions.backend != herdr"
+      },
+      {
+        "view": "agentSessions.list",
+        "contents": "herdr-core (hc) was not found.\nThe herdr backend runs sessions in a herdr-core core. Install it from https://herdr.dev/core/ or point the setting at it.\n[Check hc path setting](command:workbench.action.openSettings?%22agentSessions.herdrPath%22)\n[Choose session backend](command:workbench.action.openSettings?%22agentSessions.backend%22)",
+        "when": "!agentSessions.backendAvailable && agentSessions.backend == herdr"
       }
     ],
     "commands": [
@@ -163,7 +168,7 @@
       "view/title": [
         {
           "command": "agentSessions.newSession",
-          "when": "view == agentSessions.list && agentSessions.tmuxAvailable",
+          "when": "view == agentSessions.list && agentSessions.backendAvailable",
           "group": "navigation@1"
         },
         {
@@ -178,7 +183,7 @@
         },
         {
           "command": "agentSessions.customize",
-          "when": "view == agentSessions.list && agentSessions.tmuxAvailable",
+          "when": "view == agentSessions.list && agentSessions.backendAvailable",
           "group": "customize@1"
         },
         {
@@ -330,15 +335,38 @@
           "default": false,
           "description": "Ask for confirmation before killing a session."
         },
+        "agentSessions.backend": {
+          "type": "string",
+          "enum": [
+            "tmux",
+            "herdr"
+          ],
+          "enumDescriptions": [
+            "A private tmux server (`tmux -L agent-sessions`).",
+            "A herdr-core core (`hc`, https://herdr.dev/core/): sessions also show the agent's own status (working, blocked, done) when it reports one."
+          ],
+          "default": "tmux",
+          "markdownDescription": "Which program hosts agent sessions. Takes effect after a window reload. Sessions already running in the other backend keep running there, but aren't shown until you switch back."
+        },
         "agentSessions.tmuxPath": {
           "type": "string",
           "default": "tmux",
-          "description": "Path to the tmux binary."
+          "description": "Path to the tmux binary (backend \"tmux\")."
+        },
+        "agentSessions.herdrPath": {
+          "type": "string",
+          "default": "hc",
+          "markdownDescription": "Path to the herdr-core client `hc` (backend `herdr`)."
+        },
+        "agentSessions.herdrSession": {
+          "type": "string",
+          "default": "agent-sessions",
+          "markdownDescription": "herdr-core session (`HC_SESSION`) that hosts agent sessions (backend `herdr`). Each herdr-core session is a separate core. The default keeps the extension's terminals apart from your own; set `default` to share the core that `hc` in your shell and the herdr apps use, so you can watch and drive these sessions from them too."
         },
         "agentSessions.pollIntervalMs": {
           "type": "number",
           "default": 1500,
-          "description": "How often (in milliseconds) to poll tmux for background session state and title changes."
+          "description": "How often (in milliseconds) to poll the session backend for background session state and title changes."
         },
         "agentSessions.tmuxConfig": {
           "type": "string",

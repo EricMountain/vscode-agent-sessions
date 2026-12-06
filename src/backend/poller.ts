@@ -4,7 +4,7 @@ import { computeDisplayName } from "../naming";
 import { getSetting } from "../settings";
 import { SessionState } from "../types";
 import { applyDisplayName } from "../userLayer/hooks";
-import { TmuxServer } from "./tmuxServer";
+import { SessionBackend } from "./types";
 
 export class SessionPoller implements vscode.Disposable {
   private timer: ReturnType<typeof setInterval> | undefined;
@@ -15,7 +15,7 @@ export class SessionPoller implements vscode.Disposable {
   private warnedForCurrentFailure = false;
   private lastPollErrored = false;
 
-  constructor(private readonly tmux: TmuxServer, private readonly workspaceKey: string) {}
+  constructor(private readonly backend: SessionBackend, private readonly workspaceKey: string) {}
 
   // True only for the most recent poll() call - lets callers that need to
   // know "did we actually learn anything this time" (SessionStore's initial
@@ -42,13 +42,13 @@ export class SessionPoller implements vscode.Disposable {
     const followTerminalTitle = getSetting<boolean>("followTerminalTitle", true);
     let infos;
     try {
-      infos = await this.tmux.listSessions(this.workspaceKey);
+      infos = await this.backend.listSessions(this.workspaceKey);
     } catch (error) {
       this.lastPollErrored = true;
       if (!this.warnedForCurrentFailure) {
         this.warnedForCurrentFailure = true;
         const message = error instanceof Error ? error.message : String(error);
-        void vscode.window.showWarningMessage(`Agent Sessions: failed to query tmux (${message}).`);
+        void vscode.window.showWarningMessage(`Agent Sessions: failed to query ${this.backend.label} (${message}).`);
       }
       // Don't let a transient exec failure make live sessions vanish from the
       // UI - report the last known-good list instead, and skip onDidChange
@@ -66,13 +66,15 @@ export class SessionPoller implements vscode.Disposable {
       const agentLabel = agent?.label ?? getAgentDefinitions()[0]?.label ?? "Agent";
       const state: SessionState = {
         id: info.id,
-        tmuxName: info.tmuxName,
+        name: info.name,
+        backend: this.backend.kind,
         agentId: info.agentId,
         title: info.title,
         displayName: computeDisplayName(info.title, agentLabel, ordinal, followTerminalTitle),
         cwd: info.cwd,
         status: info.dead ? "exited" : "running",
         exitCode: info.exitCode,
+        agentStatus: info.agentStatus,
         cols: 0,
         rows: 0,
       };

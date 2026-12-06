@@ -19,10 +19,10 @@ node -e '
   const { TmuxServer } = require("./.tmp/tmuxServer.test.js");
   (async () => {
     const tmux = new TmuxServer("tmux", ".tmp/storage", "set-option -g remain-on-exit on");
-    const agent = { id: "x", label: "X", command: "bash", args: ["-c", "echo hi; sleep 60"] };
-    const { tmuxName } = await tmux.createSession(agent, process.cwd(), "ws1", 80, 24);
+    const launch = { id: "0123456789ab", agentId: "x", command: "bash", args: ["-c", "echo hi; sleep 60"], env: {} };
+    await tmux.createSession(launch, process.cwd(), "ws1", 80, 24);
     console.log(await tmux.listSessions("ws1"));
-    await tmux.killSession(tmuxName);
+    await tmux.killSession("ag_0123456789ab");
   })();
 '
 ```

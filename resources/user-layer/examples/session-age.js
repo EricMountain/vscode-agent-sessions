@@ -25,7 +25,7 @@ exports.activate = (api) => {
   });
 
   api.hooks.decorateSessionItem((session, item) => {
-    item.tooltip = `${session.title || session.displayName}\nagent: ${session.agentId}\ntmux: ${session.tmuxName}`;
+    item.tooltip = `${session.title || session.displayName}\nagent: ${session.agentId}\n${session.backend ?? "tmux"}: ${session.tmuxName}`;
   });
 };
 

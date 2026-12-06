@@ -3,6 +3,8 @@ import { registerCommands } from "./commands";
 import { SessionStore } from "./sessionStore";
 import { SessionTreeProvider } from "./sessionTree";
 import { getSetting, onDidChangeSetting, registerSettingsListener } from "./settings";
+import { BACKEND_SETTING_KEYS, backendPathSetting, createBackend } from "./backend/createBackend";
+import { sessionName } from "./backend/types";
 import { TerminalPanel, VIEW_TYPE } from "./terminalPanel";
 import { TmuxServer } from "./tmux/tmuxServer";
 import { registerUserLayerCommands } from "./userLayer/commands";
@@ -37,18 +39,22 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     userLayer.loadConfigSync();
   }
 
-  const tmuxPath = getSetting<string>("tmuxPath", "tmux");
-  const tmux = new TmuxServer(tmuxPath, context.globalStorageUri.fsPath, getSetting<string>("tmuxConfig", ""));
+  // Where sessions live: a private tmux server, or a herdr-core core.
+  const backend = createBackend(context.globalStorageUri.fsPath);
+  context.subscriptions.push(backend);
+  logLine(`Session backend: ${backend.label}`);
 
-  const available = await tmux.isAvailable();
-  await vscode.commands.executeCommand("setContext", "agentSessions.tmuxAvailable", available);
+  const available = await backend.isAvailable();
+  await vscode.commands.executeCommand("setContext", "agentSessions.backend", backend.kind);
+  await vscode.commands.executeCommand("setContext", "agentSessions.backendAvailable", available);
   if (!available) {
+    const binary = backendPathSetting(backend);
     void vscode.window.showErrorMessage(
-      `Agent Sessions: tmux was not found at "${tmuxPath}". Sessions cannot be created or restored until tmux is installed and reachable.`
+      `Agent Sessions: ${backend.label} was not found at "${binary.value}" (setting agentSessions.${binary.key}). Sessions cannot be created or restored until it is installed and reachable.`
     );
   }
 
-  const store = new SessionStore(tmux, context);
+  const store = new SessionStore(backend, context);
   store.sessionEnv = { AGENT_SESSIONS_USER_DIR: userPaths.root };
   context.subscriptions.push(store);
 
@@ -58,7 +64,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   });
   context.subscriptions.push(treeView);
 
-  const terminalPanel = new TerminalPanel(context, tmuxPath, store);
+  const terminalPanel = new TerminalPanel(context, backend, store);
   context.subscriptions.push(terminalPanel);
   context.subscriptions.push(
     terminalPanel.onDidBecomeActive(() => {
@@ -183,8 +189,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       terminalPanel.show(id);
     },
     createSession: (agentId, options) => store.createSession(agentId, options),
-    sendText: (id, text, enter) => tmux.sendText(`ag_${id}`, text, enter),
-    capture: (id, scrollback) => tmux.capture(`ag_${id}`, scrollback),
+    sendText: (id, text, enter) => backend.sendText(sessionName(id), text, enter),
+    capture: (id, scrollback) => backend.capture(sessionName(id), scrollback),
   });
   registerUserLayerCommands(context, userLayer, store);
 
@@ -193,8 +199,20 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       if (affects("pollIntervalMs") && available) {
         store.poller.start(getSetting<number>("pollIntervalMs", 1500));
       }
-      if (affects("tmuxConfig")) {
-        tmux.writeConfig(getSetting<string>("tmuxConfig", ""));
+      if (affects("tmuxConfig") && backend instanceof TmuxServer) {
+        backend.writeConfig(getSetting<string>("tmuxConfig", ""));
+      }
+      if (BACKEND_SETTING_KEYS.some(affects)) {
+        void vscode.window
+          .showInformationMessage(
+            "Agent Sessions: the session backend settings changed. Reload the window to use them. Sessions already running stay where they are.",
+            "Reload Window"
+          )
+          .then((choice) => {
+            if (choice) {
+              void vscode.commands.executeCommand("workbench.action.reloadWindow");
+            }
+          });
       }
       if (affects("agents") || affects("defaultAgentId") || affects("followTerminalTitle")) {
         treeProvider.refresh();
@@ -243,6 +261,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 }
 
 export function deactivate(): void {
-  // Intentionally no-op: the tmux server and every agent session it hosts
+  // Intentionally no-op: the backend's server (tmux, or the herdr-core core)
+  // and every agent session it hosts
   // must keep running after the extension host (and even VS Code) exits.
 }
