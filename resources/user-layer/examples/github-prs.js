@@ -28,6 +28,13 @@ exports.activate = (api) => {
   const view = api.views.createView({
     title: "My Pull Requests",
     refreshIntervalSeconds: 300,
+    // Title-bar buttons next to "My Pull Requests". Icons come from a fixed
+    // catalogue (see ViewButtonIcon in .core/agent-sessions.d.ts), each with
+    // its own tooltip.
+    buttons: [
+      { icon: "refresh", run: () => view.refresh() },
+      { icon: "github", run: () => vscode.env.openExternal(vscode.Uri.parse("https://github.com/pulls")) },
+    ],
     async getChildren() {
       const prs = JSON.parse(
         await gh(["search", "prs", ...SEARCH, "--limit", "100", "--json", "number,title,url,repository,isDraft,updatedAt"])
@@ -72,8 +79,6 @@ exports.activate = (api) => {
       }));
     },
   });
-
-  api.actions.register({ id: "refreshPrs", label: "Refresh My Pull Requests", run: () => view.refresh() });
 };
 
 exports.apiVersion = 1;

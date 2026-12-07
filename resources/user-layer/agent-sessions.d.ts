@@ -178,6 +178,57 @@ export interface ViewNode extends NodeCommon {
   url?: string;
 }
 
+// BEGIN GENERATED ViewButtonIcon (scripts/view-slots.js)
+/**
+ * Icons a view title-bar button can use, each with the fixed tooltip VS Code shows for it:
+ * - "refresh": Refresh
+ * - "add": Add
+ * - "search": Search
+ * - "filter": Filter
+ * - "sort-precedence": Sort
+ * - "list-tree": Change Grouping
+ * - "edit": Edit
+ * - "play": Run
+ * - "sync": Sync
+ * - "copy": Copy
+ * - "link-external": Open in Browser
+ * - "github": Open on GitHub
+ * - "eye": Toggle Visibility
+ * - "clear-all": Clear
+ * - "gear": Settings
+ * - "info": Info
+ */
+export type ViewButtonIcon =
+  | "refresh"
+  | "add"
+  | "search"
+  | "filter"
+  | "sort-precedence"
+  | "list-tree"
+  | "edit"
+  | "play"
+  | "sync"
+  | "copy"
+  | "link-external"
+  | "github"
+  | "eye"
+  | "clear-all"
+  | "gear"
+  | "info";
+/** Most buttons one custom view can show. */
+export type MaxButtonsPerView = 5;
+// END GENERATED ViewButtonIcon
+
+/**
+ * A button in a custom view's title bar, next to its title. VS Code fixes
+ * each button's icon and tooltip at install time, so `icon` picks from a
+ * catalogue, and the tooltip is the one listed for that icon above.
+ */
+export interface ViewButton {
+  icon: ViewButtonIcon;
+  run(): unknown | Promise<unknown>;
+}
+
 export interface CustomViewOptions {
   /** Section title in the Agent Sessions side bar. */
   title: string;
@@ -190,6 +241,12 @@ export interface CustomViewOptions {
   message?: string;
   /** Re-fetch every N seconds while the view is visible. */
   refreshIntervalSeconds?: number;
+  /**
+   * Title-bar buttons, at most MaxButtonsPerView, each icon at most once.
+   * They appear in catalogue order (the order of ViewButtonIcon), not
+   * array order.
+   */
+  buttons?: ViewButton[];
 }
 
 export interface CustomView extends Disposable {
@@ -202,6 +259,11 @@ export interface CustomView extends Disposable {
   /** Re-run getChildren. */
   refresh(): void;
   readonly visible: boolean;
+  /**
+   * Add a title-bar button; dispose the result to remove it. Throws if the
+   * icon is already used in this view or the view has MaxButtonsPerView.
+   */
+  addButton(button: ViewButton): Disposable;
 }
 
 export interface AgentSessionsApi {

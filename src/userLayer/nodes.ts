@@ -38,7 +38,7 @@ export class UserNodeItem extends vscode.TreeItem {
   }
 }
 
-async function runSafely(what: string, fn: () => unknown): Promise<void> {
+export async function runSafely(what: string, fn: () => unknown): Promise<void> {
   try {
     await fn();
   } catch (error) {

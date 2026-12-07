@@ -192,7 +192,7 @@ defaultLayout() }` and returns an array of nodes:
 
 ### Adding views to the side bar
 
-`api.views.createView({ title, getChildren, message?, refreshIntervalSeconds? })`
+`api.views.createView({ title, getChildren, message?, refreshIntervalSeconds?, buttons? })`
 adds a section of your own to the Agent Sessions side bar, below the
 session list: a list of PRs, CI runs, tickets, notes, whatever the user
 wants. It returns a handle with settable `title`, `message` (text above the
@@ -216,6 +216,36 @@ rows) and `badge` (number on the activity-bar icon), plus `refresh()`.
   unloads.
 - The user can drag sections to reorder them and collapse or hide them
   from the side bar's "..." menu; you can't set the order from code.
+
+#### Title-bar buttons
+
+Each custom view can show up to **5 buttons** next to its title: pass
+`buttons: [{ icon, run }]` to `createView`, or call `view.addButton({ icon,
+run })` later (dispose the result to remove the button).
+
+VS Code fixes a title-bar button's icon and tooltip at install time, so
+`icon` must come from this catalogue, and the tooltip is always the one
+listed next to it:
+
+| `icon` | Tooltip | | `icon` | Tooltip |
+| --- | --- | --- | --- | --- |
+| `refresh` | Refresh | | `sync` | Sync |
+| `add` | Add | | `copy` | Copy |
+| `search` | Search | | `link-external` | Open in Browser |
+| `filter` | Filter | | `github` | Open on GitHub |
+| `sort-precedence` | Sort | | `eye` | Toggle Visibility |
+| `list-tree` | Change Grouping | | `clear-all` | Clear |
+| `edit` | Edit | | `gear` | Settings |
+| `play` | Run | | `info` | Info |
+
+(`ViewButtonIcon` in `.core/agent-sessions.d.ts` is the authoritative list.)
+
+- Pick the icon whose tooltip describes what your button does; if none
+  fits, use a row `action` or a user action instead of a misleading button.
+- Each icon at most once per view. Buttons appear in the catalogue order
+  above, whatever order you add them in.
+- `run` may be async. If it throws, the user sees an error and it's logged.
+- Buttons go away with their view (module unload/reload).
 
 ### Rules for modules
 

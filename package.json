@@ -162,6 +162,486 @@
         "title": "Actions...",
         "icon": "$(ellipsis)",
         "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.refresh",
+        "title": "Refresh",
+        "icon": "$(refresh)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.add",
+        "title": "Add",
+        "icon": "$(add)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.search",
+        "title": "Search",
+        "icon": "$(search)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.filter",
+        "title": "Filter",
+        "icon": "$(filter)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.sort-precedence",
+        "title": "Sort",
+        "icon": "$(sort-precedence)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.list-tree",
+        "title": "Change Grouping",
+        "icon": "$(list-tree)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.edit",
+        "title": "Edit",
+        "icon": "$(edit)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.play",
+        "title": "Run",
+        "icon": "$(play)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.sync",
+        "title": "Sync",
+        "icon": "$(sync)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.copy",
+        "title": "Copy",
+        "icon": "$(copy)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.link-external",
+        "title": "Open in Browser",
+        "icon": "$(link-external)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.github",
+        "title": "Open on GitHub",
+        "icon": "$(github)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.eye",
+        "title": "Toggle Visibility",
+        "icon": "$(eye)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.clear-all",
+        "title": "Clear",
+        "icon": "$(clear-all)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.gear",
+        "title": "Settings",
+        "icon": "$(gear)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot1.button.info",
+        "title": "Info",
+        "icon": "$(info)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.refresh",
+        "title": "Refresh",
+        "icon": "$(refresh)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.add",
+        "title": "Add",
+        "icon": "$(add)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.search",
+        "title": "Search",
+        "icon": "$(search)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.filter",
+        "title": "Filter",
+        "icon": "$(filter)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.sort-precedence",
+        "title": "Sort",
+        "icon": "$(sort-precedence)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.list-tree",
+        "title": "Change Grouping",
+        "icon": "$(list-tree)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.edit",
+        "title": "Edit",
+        "icon": "$(edit)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.play",
+        "title": "Run",
+        "icon": "$(play)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.sync",
+        "title": "Sync",
+        "icon": "$(sync)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.copy",
+        "title": "Copy",
+        "icon": "$(copy)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.link-external",
+        "title": "Open in Browser",
+        "icon": "$(link-external)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.github",
+        "title": "Open on GitHub",
+        "icon": "$(github)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.eye",
+        "title": "Toggle Visibility",
+        "icon": "$(eye)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.clear-all",
+        "title": "Clear",
+        "icon": "$(clear-all)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.gear",
+        "title": "Settings",
+        "icon": "$(gear)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot2.button.info",
+        "title": "Info",
+        "icon": "$(info)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.refresh",
+        "title": "Refresh",
+        "icon": "$(refresh)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.add",
+        "title": "Add",
+        "icon": "$(add)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.search",
+        "title": "Search",
+        "icon": "$(search)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.filter",
+        "title": "Filter",
+        "icon": "$(filter)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.sort-precedence",
+        "title": "Sort",
+        "icon": "$(sort-precedence)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.list-tree",
+        "title": "Change Grouping",
+        "icon": "$(list-tree)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.edit",
+        "title": "Edit",
+        "icon": "$(edit)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.play",
+        "title": "Run",
+        "icon": "$(play)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.sync",
+        "title": "Sync",
+        "icon": "$(sync)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.copy",
+        "title": "Copy",
+        "icon": "$(copy)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.link-external",
+        "title": "Open in Browser",
+        "icon": "$(link-external)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.github",
+        "title": "Open on GitHub",
+        "icon": "$(github)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.eye",
+        "title": "Toggle Visibility",
+        "icon": "$(eye)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.clear-all",
+        "title": "Clear",
+        "icon": "$(clear-all)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.gear",
+        "title": "Settings",
+        "icon": "$(gear)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot3.button.info",
+        "title": "Info",
+        "icon": "$(info)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.refresh",
+        "title": "Refresh",
+        "icon": "$(refresh)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.add",
+        "title": "Add",
+        "icon": "$(add)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.search",
+        "title": "Search",
+        "icon": "$(search)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.filter",
+        "title": "Filter",
+        "icon": "$(filter)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.sort-precedence",
+        "title": "Sort",
+        "icon": "$(sort-precedence)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.list-tree",
+        "title": "Change Grouping",
+        "icon": "$(list-tree)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.edit",
+        "title": "Edit",
+        "icon": "$(edit)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.play",
+        "title": "Run",
+        "icon": "$(play)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.sync",
+        "title": "Sync",
+        "icon": "$(sync)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.copy",
+        "title": "Copy",
+        "icon": "$(copy)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.link-external",
+        "title": "Open in Browser",
+        "icon": "$(link-external)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.github",
+        "title": "Open on GitHub",
+        "icon": "$(github)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.eye",
+        "title": "Toggle Visibility",
+        "icon": "$(eye)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.clear-all",
+        "title": "Clear",
+        "icon": "$(clear-all)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.gear",
+        "title": "Settings",
+        "icon": "$(gear)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot4.button.info",
+        "title": "Info",
+        "icon": "$(info)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.refresh",
+        "title": "Refresh",
+        "icon": "$(refresh)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.add",
+        "title": "Add",
+        "icon": "$(add)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.search",
+        "title": "Search",
+        "icon": "$(search)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.filter",
+        "title": "Filter",
+        "icon": "$(filter)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.sort-precedence",
+        "title": "Sort",
+        "icon": "$(sort-precedence)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.list-tree",
+        "title": "Change Grouping",
+        "icon": "$(list-tree)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.edit",
+        "title": "Edit",
+        "icon": "$(edit)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.play",
+        "title": "Run",
+        "icon": "$(play)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.sync",
+        "title": "Sync",
+        "icon": "$(sync)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.copy",
+        "title": "Copy",
+        "icon": "$(copy)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.link-external",
+        "title": "Open in Browser",
+        "icon": "$(link-external)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.github",
+        "title": "Open on GitHub",
+        "icon": "$(github)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.eye",
+        "title": "Toggle Visibility",
+        "icon": "$(eye)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.clear-all",
+        "title": "Clear",
+        "icon": "$(clear-all)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.gear",
+        "title": "Settings",
+        "icon": "$(gear)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.slot5.button.info",
+        "title": "Info",
+        "icon": "$(info)",
+        "category": "Agent Sessions"
       }
     ],
     "menus": {
@@ -205,6 +685,406 @@
           "command": "agentSessions.reloadUserExtensions",
           "when": "view == agentSessions.list",
           "group": "customize@5"
+        },
+        {
+          "command": "agentSessions.slot1.button.refresh",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.refresh",
+          "group": "navigation@0"
+        },
+        {
+          "command": "agentSessions.slot1.button.add",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.add",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentSessions.slot1.button.search",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.search",
+          "group": "navigation@2"
+        },
+        {
+          "command": "agentSessions.slot1.button.filter",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.filter",
+          "group": "navigation@3"
+        },
+        {
+          "command": "agentSessions.slot1.button.sort-precedence",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.sort-precedence",
+          "group": "navigation@4"
+        },
+        {
+          "command": "agentSessions.slot1.button.list-tree",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.list-tree",
+          "group": "navigation@5"
+        },
+        {
+          "command": "agentSessions.slot1.button.edit",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.edit",
+          "group": "navigation@6"
+        },
+        {
+          "command": "agentSessions.slot1.button.play",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.play",
+          "group": "navigation@7"
+        },
+        {
+          "command": "agentSessions.slot1.button.sync",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.sync",
+          "group": "navigation@8"
+        },
+        {
+          "command": "agentSessions.slot1.button.copy",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.copy",
+          "group": "navigation@9"
+        },
+        {
+          "command": "agentSessions.slot1.button.link-external",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.link-external",
+          "group": "navigation@10"
+        },
+        {
+          "command": "agentSessions.slot1.button.github",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.github",
+          "group": "navigation@11"
+        },
+        {
+          "command": "agentSessions.slot1.button.eye",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.eye",
+          "group": "navigation@12"
+        },
+        {
+          "command": "agentSessions.slot1.button.clear-all",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.clear-all",
+          "group": "navigation@13"
+        },
+        {
+          "command": "agentSessions.slot1.button.gear",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.gear",
+          "group": "navigation@14"
+        },
+        {
+          "command": "agentSessions.slot1.button.info",
+          "when": "view == agentSessions.slot1 && agentSessions.slot1.button.info",
+          "group": "navigation@15"
+        },
+        {
+          "command": "agentSessions.slot2.button.refresh",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.refresh",
+          "group": "navigation@0"
+        },
+        {
+          "command": "agentSessions.slot2.button.add",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.add",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentSessions.slot2.button.search",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.search",
+          "group": "navigation@2"
+        },
+        {
+          "command": "agentSessions.slot2.button.filter",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.filter",
+          "group": "navigation@3"
+        },
+        {
+          "command": "agentSessions.slot2.button.sort-precedence",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.sort-precedence",
+          "group": "navigation@4"
+        },
+        {
+          "command": "agentSessions.slot2.button.list-tree",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.list-tree",
+          "group": "navigation@5"
+        },
+        {
+          "command": "agentSessions.slot2.button.edit",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.edit",
+          "group": "navigation@6"
+        },
+        {
+          "command": "agentSessions.slot2.button.play",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.play",
+          "group": "navigation@7"
+        },
+        {
+          "command": "agentSessions.slot2.button.sync",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.sync",
+          "group": "navigation@8"
+        },
+        {
+          "command": "agentSessions.slot2.button.copy",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.copy",
+          "group": "navigation@9"
+        },
+        {
+          "command": "agentSessions.slot2.button.link-external",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.link-external",
+          "group": "navigation@10"
+        },
+        {
+          "command": "agentSessions.slot2.button.github",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.github",
+          "group": "navigation@11"
+        },
+        {
+          "command": "agentSessions.slot2.button.eye",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.eye",
+          "group": "navigation@12"
+        },
+        {
+          "command": "agentSessions.slot2.button.clear-all",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.clear-all",
+          "group": "navigation@13"
+        },
+        {
+          "command": "agentSessions.slot2.button.gear",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.gear",
+          "group": "navigation@14"
+        },
+        {
+          "command": "agentSessions.slot2.button.info",
+          "when": "view == agentSessions.slot2 && agentSessions.slot2.button.info",
+          "group": "navigation@15"
+        },
+        {
+          "command": "agentSessions.slot3.button.refresh",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.refresh",
+          "group": "navigation@0"
+        },
+        {
+          "command": "agentSessions.slot3.button.add",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.add",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentSessions.slot3.button.search",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.search",
+          "group": "navigation@2"
+        },
+        {
+          "command": "agentSessions.slot3.button.filter",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.filter",
+          "group": "navigation@3"
+        },
+        {
+          "command": "agentSessions.slot3.button.sort-precedence",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.sort-precedence",
+          "group": "navigation@4"
+        },
+        {
+          "command": "agentSessions.slot3.button.list-tree",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.list-tree",
+          "group": "navigation@5"
+        },
+        {
+          "command": "agentSessions.slot3.button.edit",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.edit",
+          "group": "navigation@6"
+        },
+        {
+          "command": "agentSessions.slot3.button.play",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.play",
+          "group": "navigation@7"
+        },
+        {
+          "command": "agentSessions.slot3.button.sync",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.sync",
+          "group": "navigation@8"
+        },
+        {
+          "command": "agentSessions.slot3.button.copy",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.copy",
+          "group": "navigation@9"
+        },
+        {
+          "command": "agentSessions.slot3.button.link-external",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.link-external",
+          "group": "navigation@10"
+        },
+        {
+          "command": "agentSessions.slot3.button.github",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.github",
+          "group": "navigation@11"
+        },
+        {
+          "command": "agentSessions.slot3.button.eye",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.eye",
+          "group": "navigation@12"
+        },
+        {
+          "command": "agentSessions.slot3.button.clear-all",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.clear-all",
+          "group": "navigation@13"
+        },
+        {
+          "command": "agentSessions.slot3.button.gear",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.gear",
+          "group": "navigation@14"
+        },
+        {
+          "command": "agentSessions.slot3.button.info",
+          "when": "view == agentSessions.slot3 && agentSessions.slot3.button.info",
+          "group": "navigation@15"
+        },
+        {
+          "command": "agentSessions.slot4.button.refresh",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.refresh",
+          "group": "navigation@0"
+        },
+        {
+          "command": "agentSessions.slot4.button.add",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.add",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentSessions.slot4.button.search",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.search",
+          "group": "navigation@2"
+        },
+        {
+          "command": "agentSessions.slot4.button.filter",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.filter",
+          "group": "navigation@3"
+        },
+        {
+          "command": "agentSessions.slot4.button.sort-precedence",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.sort-precedence",
+          "group": "navigation@4"
+        },
+        {
+          "command": "agentSessions.slot4.button.list-tree",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.list-tree",
+          "group": "navigation@5"
+        },
+        {
+          "command": "agentSessions.slot4.button.edit",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.edit",
+          "group": "navigation@6"
+        },
+        {
+          "command": "agentSessions.slot4.button.play",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.play",
+          "group": "navigation@7"
+        },
+        {
+          "command": "agentSessions.slot4.button.sync",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.sync",
+          "group": "navigation@8"
+        },
+        {
+          "command": "agentSessions.slot4.button.copy",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.copy",
+          "group": "navigation@9"
+        },
+        {
+          "command": "agentSessions.slot4.button.link-external",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.link-external",
+          "group": "navigation@10"
+        },
+        {
+          "command": "agentSessions.slot4.button.github",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.github",
+          "group": "navigation@11"
+        },
+        {
+          "command": "agentSessions.slot4.button.eye",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.eye",
+          "group": "navigation@12"
+        },
+        {
+          "command": "agentSessions.slot4.button.clear-all",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.clear-all",
+          "group": "navigation@13"
+        },
+        {
+          "command": "agentSessions.slot4.button.gear",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.gear",
+          "group": "navigation@14"
+        },
+        {
+          "command": "agentSessions.slot4.button.info",
+          "when": "view == agentSessions.slot4 && agentSessions.slot4.button.info",
+          "group": "navigation@15"
+        },
+        {
+          "command": "agentSessions.slot5.button.refresh",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.refresh",
+          "group": "navigation@0"
+        },
+        {
+          "command": "agentSessions.slot5.button.add",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.add",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentSessions.slot5.button.search",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.search",
+          "group": "navigation@2"
+        },
+        {
+          "command": "agentSessions.slot5.button.filter",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.filter",
+          "group": "navigation@3"
+        },
+        {
+          "command": "agentSessions.slot5.button.sort-precedence",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.sort-precedence",
+          "group": "navigation@4"
+        },
+        {
+          "command": "agentSessions.slot5.button.list-tree",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.list-tree",
+          "group": "navigation@5"
+        },
+        {
+          "command": "agentSessions.slot5.button.edit",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.edit",
+          "group": "navigation@6"
+        },
+        {
+          "command": "agentSessions.slot5.button.play",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.play",
+          "group": "navigation@7"
+        },
+        {
+          "command": "agentSessions.slot5.button.sync",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.sync",
+          "group": "navigation@8"
+        },
+        {
+          "command": "agentSessions.slot5.button.copy",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.copy",
+          "group": "navigation@9"
+        },
+        {
+          "command": "agentSessions.slot5.button.link-external",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.link-external",
+          "group": "navigation@10"
+        },
+        {
+          "command": "agentSessions.slot5.button.github",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.github",
+          "group": "navigation@11"
+        },
+        {
+          "command": "agentSessions.slot5.button.eye",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.eye",
+          "group": "navigation@12"
+        },
+        {
+          "command": "agentSessions.slot5.button.clear-all",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.clear-all",
+          "group": "navigation@13"
+        },
+        {
+          "command": "agentSessions.slot5.button.gear",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.gear",
+          "group": "navigation@14"
+        },
+        {
+          "command": "agentSessions.slot5.button.info",
+          "when": "view == agentSessions.slot5 && agentSessions.slot5.button.info",
+          "group": "navigation@15"
         }
       ],
       "view/item/context": [
@@ -235,6 +1115,326 @@
         },
         {
           "command": "agentSessions.nodeActions",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.refresh",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.add",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.search",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.filter",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.sort-precedence",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.list-tree",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.edit",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.play",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.sync",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.copy",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.link-external",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.github",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.eye",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.clear-all",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.gear",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot1.button.info",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.refresh",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.add",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.search",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.filter",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.sort-precedence",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.list-tree",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.edit",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.play",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.sync",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.copy",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.link-external",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.github",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.eye",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.clear-all",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.gear",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot2.button.info",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.refresh",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.add",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.search",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.filter",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.sort-precedence",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.list-tree",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.edit",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.play",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.sync",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.copy",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.link-external",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.github",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.eye",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.clear-all",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.gear",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot3.button.info",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.refresh",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.add",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.search",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.filter",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.sort-precedence",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.list-tree",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.edit",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.play",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.sync",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.copy",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.link-external",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.github",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.eye",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.clear-all",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.gear",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot4.button.info",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.refresh",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.add",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.search",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.filter",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.sort-precedence",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.list-tree",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.edit",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.play",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.sync",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.copy",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.link-external",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.github",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.eye",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.clear-all",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.gear",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.slot5.button.info",
           "when": "false"
         }
       ]
@@ -409,7 +1609,8 @@
     "build": "node esbuild.js --production",
     "build:dev": "node esbuild.js",
     "watch": "node esbuild.js --watch",
-    "compile": "tsc -p . --noEmit",
+    "compile": "tsc -p . --noEmit && node scripts/view-slots.js --check",
+    "generate:view-slots": "node scripts/view-slots.js",
     "package": "npm run build && vsce package",
     "release": "scripts/release.sh"
   },
