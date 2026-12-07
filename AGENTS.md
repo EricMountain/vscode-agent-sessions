@@ -49,9 +49,12 @@ it. Use `tmux -L <throwaway>`.
   user module needs `ApiVersion` / `API_VERSION` (`src/userLayer/loader.ts`)
   bumped and a note in the user-facing `AGENTS.md`. Keep
   `resources/user-layer/AGENTS.md` and the examples in sync with the API.
-- Custom views are fixed slots declared in `package.json`
-  (`agentSessions.slotN`); `SLOT_COUNT` in `src/userLayer/views.ts` must
-  match the number declared.
+- Custom views and their title-bar buttons are fixed slots declared in
+  `package.json`, generated from `src/userLayer/viewSlots.json`. Edit that
+  file, never the generated `agentSessions.slotN*` entries, then run
+  `npm run generate:view-slots`; `npm run compile` fails if they're stale.
+  Removing an icon from the catalogue breaks user modules using it, so treat
+  that as an API change.
 - User hooks must never be able to break core behaviour: call them through
   the helpers in `src/userLayer/hooks.ts`, which catch and log.
 - Record non-obvious findings in [docs/learnings.md](docs/learnings.md).

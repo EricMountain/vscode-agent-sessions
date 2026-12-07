@@ -1,15 +1,23 @@
 import * as vscode from "vscode";
-import type { CustomView, CustomViewOptions, ViewNode } from "../../resources/user-layer/agent-sessions";
+import type { CustomView, CustomViewOptions, ViewButton, ViewNode } from "../../resources/user-layer/agent-sessions";
 import { logLine } from "./log";
-import { UserNodeItem } from "./nodes";
+import { UserNodeItem, runSafely } from "./nodes";
+import slotConfig from "./viewSlots.json";
 
 // VS Code only shows views declared in an extension's package.json, so a
 // fixed number of generic views (`agentSessions.slot1..N`) are declared up
 // front, each hidden by a `when` context key until a user module claims it
 // with api.views.createView(). The module supplies title and rows at
 // runtime; releasing the slot (unload/reload) hides it again.
+//
+// Title-bar buttons work the same way: package.json declares a command per
+// (slot, catalogue icon), each shown only while its context key
+// `agentSessions.slotN.button.<icon>` is true. See scripts/view-slots.js,
+// which generates those entries from viewSlots.json.
 
-export const SLOT_COUNT = 5;
+export const SLOT_COUNT: number = slotConfig.slotCount;
+export const MAX_BUTTONS_PER_VIEW: number = slotConfig.maxButtonsPerView;
+const BUTTON_ICONS = new Set(slotConfig.buttonIcons.map((entry) => entry.icon));
 
 class SlotProvider implements vscode.TreeDataProvider<UserNodeItem> {
   private readonly emitter = new vscode.EventEmitter<void>();
@@ -66,6 +74,8 @@ interface Slot {
   provider: SlotProvider;
   treeView: vscode.TreeView<UserNodeItem>;
   claimed: boolean;
+  /** Claimed title-bar buttons, by icon. */
+  buttons: Map<string, ViewButton>;
 }
 
 export class ViewSlots implements vscode.Disposable {
@@ -80,9 +90,20 @@ export class ViewSlots implements vscode.Disposable {
       const viewId = `agentSessions.slot${i}`;
       const provider = new SlotProvider(viewId);
       const treeView = vscode.window.createTreeView(viewId, { treeDataProvider: provider });
-      this.slots.push({ viewId, provider, treeView, claimed: false });
+      const slot: Slot = { viewId, provider, treeView, claimed: false, buttons: new Map() };
+      this.slots.push(slot);
       this.disposables.push(treeView);
       void vscode.commands.executeCommand("setContext", `${viewId}.active`, false);
+      for (const icon of BUTTON_ICONS) {
+        const command = `${viewId}.button.${icon}`;
+        void vscode.commands.executeCommand("setContext", command, false);
+        this.disposables.push(
+          vscode.commands.registerCommand(command, () => {
+            const button = slot.buttons.get(icon);
+            return button ? runSafely(`"${treeView.title}" ${icon} button`, () => button.run()) : undefined;
+          })
+        );
+      }
     }
     this.disposables.push(this.onDidChangeClaimsEmitter);
   }
@@ -91,10 +112,40 @@ export class ViewSlots implements vscode.Disposable {
     return this.slots.filter((slot) => slot.claimed).length;
   }
 
+  private static validateButton(button: ViewButton, existing: Map<string, ViewButton>): void {
+    if (!button || typeof button.run !== "function") {
+      throw new Error("a view button needs an icon and a run() function");
+    }
+    if (!BUTTON_ICONS.has(button.icon)) {
+      throw new Error(`"${button.icon}" is not an available button icon; use one of: ${[...BUTTON_ICONS].join(", ")}`);
+    }
+    if (existing.has(button.icon)) {
+      throw new Error(`this view already has a "${button.icon}" button`);
+    }
+    if (existing.size >= MAX_BUTTONS_PER_VIEW) {
+      throw new Error(`a view can have at most ${MAX_BUTTONS_PER_VIEW} buttons`);
+    }
+  }
+
+  private setButton(slot: Slot, icon: string, button: ViewButton | undefined): void {
+    if (button) {
+      slot.buttons.set(icon, button);
+    } else {
+      slot.buttons.delete(icon);
+    }
+    void vscode.commands.executeCommand("setContext", `${slot.viewId}.button.${icon}`, !!button);
+  }
+
   claim(owner: string, options: CustomViewOptions): CustomView {
     const slot = this.slots.find((s) => !s.claimed);
     if (!slot) {
       throw new Error(`all ${SLOT_COUNT} custom view slots are in use`);
+    }
+    // Validate up front so a bad button list doesn't leave a half-claimed slot.
+    const initial = new Map<string, ViewButton>();
+    for (const button of options.buttons ?? []) {
+      ViewSlots.validateButton(button, initial);
+      initial.set(button.icon, button);
     }
     slot.claimed = true;
     const { provider, treeView, viewId } = slot;
@@ -107,6 +158,9 @@ export class ViewSlots implements vscode.Disposable {
     treeView.message = options.message;
     treeView.badge = undefined;
     provider.refresh();
+    for (const [icon, button] of initial) {
+      this.setButton(slot, icon, button);
+    }
     void vscode.commands.executeCommand("setContext", `${viewId}.active`, true);
     this.onDidChangeClaimsEmitter.fire(this.claimedCount);
 
@@ -152,6 +206,18 @@ export class ViewSlots implements vscode.Disposable {
         return treeView.visible;
       },
       refresh,
+      addButton: (button) => {
+        if (released) {
+          throw new Error("this view has been disposed");
+        }
+        ViewSlots.validateButton(button, slot.buttons);
+        this.setButton(slot, button.icon, button);
+        return new vscode.Disposable(() => {
+          if (!released && slot.buttons.get(button.icon) === button) {
+            this.setButton(slot, button.icon, undefined);
+          }
+        });
+      },
       dispose: () => {
         if (released) {
           return;
@@ -163,6 +229,9 @@ export class ViewSlots implements vscode.Disposable {
         treeView.message = undefined;
         treeView.badge = undefined;
         provider.refresh();
+        for (const icon of [...slot.buttons.keys()]) {
+          this.setButton(slot, icon, undefined);
+        }
         slot.claimed = false;
         void vscode.commands.executeCommand("setContext", `${viewId}.active`, false);
         this.onDidChangeClaimsEmitter.fire(this.claimedCount);
