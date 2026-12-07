@@ -217,6 +217,17 @@ export type ViewButtonIcon =
   | "info";
 /** Most buttons one custom view can show. */
 export type MaxButtonsPerView = 5;
+/**
+ * Title-bar buttons of the Sessions list a module can take over, with the
+ * tooltip shown while overridden and what they do by default:
+ * - "add": Add. Default: New Agent Session (default agent).
+ * - "refresh": Refresh. Default: Refresh the session list.
+ * - "gear": Settings. Default: none (hidden); Configure Agents is in the "..." menu.
+ */
+export type SessionsButtonIcon =
+  | "add"
+  | "refresh"
+  | "gear";
 // END GENERATED ViewButtonIcon
 
 /**
@@ -369,6 +380,13 @@ export interface AgentSessionsApi {
      * up front); throws when all are taken.
      */
     createView(options: CustomViewOptions): CustomView;
+    /**
+     * Take over a title-bar button of the Sessions list: `{ run }` replaces
+     * what it does (its tooltip becomes the generic one listed for
+     * SessionsButtonIcon), `null` hides it. Dispose to restore the default.
+     * If several modules set the same button, the last one wins.
+     */
+    setSessionsButton(icon: SessionsButtonIcon, button: { run(): unknown | Promise<unknown> } | null): Disposable;
   };
 
   readonly actions: {

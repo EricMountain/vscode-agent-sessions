@@ -1,5 +1,6 @@
 import * as vscode from "vscode";
 import type { CustomView, CustomViewOptions, ViewButton, ViewNode } from "../../resources/user-layer/agent-sessions";
+import type { SessionsButtonIcon } from "../../resources/user-layer/agent-sessions";
 import { logLine } from "./log";
 import { UserNodeItem, runSafely } from "./nodes";
 import slotConfig from "./viewSlots.json";
@@ -18,6 +19,71 @@ import slotConfig from "./viewSlots.json";
 export const SLOT_COUNT: number = slotConfig.slotCount;
 export const MAX_BUTTONS_PER_VIEW: number = slotConfig.maxButtonsPerView;
 const BUTTON_ICONS = new Set(slotConfig.buttonIcons.map((entry) => entry.icon));
+const SESSIONS_BUTTON_ICONS = new Set(slotConfig.sessionsButtons.map((entry) => entry.icon));
+
+type SessionsButtonOverride = { run(): unknown | Promise<unknown> } | null;
+
+/**
+ * Overrides for the Sessions list's own title-bar buttons. Each position has
+ * a core default command and a generic `agentSessions.list.button.<icon>`
+ * command; context key `agentSessions.list.button.<icon>` ("custom",
+ * "hidden" or unset) picks which one package.json shows.
+ */
+export class SessionsButtons implements vscode.Disposable {
+  private readonly overrides = new Map<string, { owner: string; button: SessionsButtonOverride }[]>();
+  private readonly disposables: vscode.Disposable[] = [];
+
+  constructor() {
+    for (const icon of SESSIONS_BUTTON_ICONS) {
+      this.overrides.set(icon, []);
+      void vscode.commands.executeCommand("setContext", `agentSessions.list.button.${icon}`, undefined);
+      this.disposables.push(
+        vscode.commands.registerCommand(`agentSessions.list.button.${icon}`, () => {
+          const button = this.current(icon);
+          return button ? runSafely(`Sessions ${icon} button`, () => button.run()) : undefined;
+        })
+      );
+    }
+  }
+
+  private current(icon: string): SessionsButtonOverride | undefined {
+    const stack = this.overrides.get(icon) ?? [];
+    return stack.length > 0 ? stack[stack.length - 1].button : undefined;
+  }
+
+  private sync(icon: string): void {
+    const current = this.current(icon);
+    const state = current === undefined ? undefined : current === null ? "hidden" : "custom";
+    void vscode.commands.executeCommand("setContext", `agentSessions.list.button.${icon}`, state);
+  }
+
+  set(owner: string, icon: SessionsButtonIcon, button: SessionsButtonOverride): vscode.Disposable {
+    const stack = this.overrides.get(icon);
+    if (!stack) {
+      throw new Error(`"${icon}" is not a Sessions button; use one of: ${[...SESSIONS_BUTTON_ICONS].join(", ")}`);
+    }
+    if (button !== null && (typeof button !== "object" || typeof button.run !== "function")) {
+      throw new Error("setSessionsButton needs { run() } or null");
+    }
+    if (stack.length > 0) {
+      logLine(`[${owner}] Sessions ${icon} button replaces the one set by ${stack[stack.length - 1].owner}`);
+    }
+    const entry = { owner, button };
+    stack.push(entry);
+    this.sync(icon);
+    return new vscode.Disposable(() => {
+      const index = stack.indexOf(entry);
+      if (index >= 0) {
+        stack.splice(index, 1);
+        this.sync(icon);
+      }
+    });
+  }
+
+  dispose(): void {
+    this.disposables.forEach((d) => d.dispose());
+  }
+}
 
 class SlotProvider implements vscode.TreeDataProvider<UserNodeItem> {
   private readonly emitter = new vscode.EventEmitter<void>();

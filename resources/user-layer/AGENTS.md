@@ -66,7 +66,7 @@ warning in `status.json`.
 | Key | What it does | Takes effect |
 | --- | --- | --- |
 | `agents` | Launchable agents: `[{ id, label, command, args?, icon?, iconPath?, cwd?, env? }]`. `icon` is a codicon id. | immediately |
-| `defaultAgentId` | Agent started by the toolbar "+" button. | immediately |
+| `defaultAgentId` | Agent started by the Sessions "+" button (unless a module overrides it) and by **New Agent Session**. | immediately |
 | `followTerminalTitle` | Label sessions from the agent's terminal title. | next poll |
 | `confirmKill` | Ask before killing a session. | immediately |
 | `pollIntervalMs` | How often the backend is polled. | immediately |
@@ -154,6 +154,7 @@ writing code. Overview:
 | `api.hooks.decorateSessionItem((session, item) => ...)` | Set `description`, `tooltip`, `iconPath` on a session's row. Synchronous. |
 | `api.views.setSessionLayout(input => nodes)` | Restructure the session list: groups, nesting, ordering, your own rows. See below. |
 | `api.views.createView({ title, getChildren })` | Add a section of your own to the Agent Sessions side bar. See below. |
+| `api.views.setSessionsButton(icon, { run } \| null)` | Repurpose or hide the Sessions list's "+" / refresh buttons, or add a gear button. See below. |
 | `api.actions.register({ id, label, run })` | Add an action to **Agent Sessions: Run User Action...**, also runnable as command `agentSessions.user.<id>`. |
 
 Worked examples you can copy into `extensions/`: `.core/examples/`
@@ -246,6 +247,29 @@ listed next to it:
   above, whatever order you add them in.
 - `run` may be async. If it throws, the user sees an error and it's logged.
 - Buttons go away with their view (module unload/reload).
+
+#### The Sessions list's own buttons
+
+The Sessions list's title bar has three button positions a module can take
+over with `api.views.setSessionsButton(icon, button)`:
+
+| `icon` | Default | Tooltip while overridden |
+| --- | --- | --- |
+| `add` | New Agent Session with the default agent | Add |
+| `refresh` | Refresh the session list | Refresh |
+| `gear` | hidden | Settings |
+
+- `setSessionsButton("add", { run: () => ... })` changes what the button
+  does, e.g. creating a project instead of a session. While overridden, the
+  tooltip is the generic one above (VS Code fixes tooltips at install time).
+- `setSessionsButton("add", null)` hides the button.
+- Dispose the returned handle, or unload the module, to restore the
+  default. If several modules set the same button, the last one wins (and
+  the replacement is logged).
+- **Configure Agents** is always in the Sessions "..." menu, as are the
+  user-dir commands; those can't be removed. Neither can the "New session"
+  rows' behaviour or `agentSessions.newSession` itself: a module can hide
+  the rows with a session layout and repoint the `add` button instead.
 
 ### Rules for modules
 

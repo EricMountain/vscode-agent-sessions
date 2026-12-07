@@ -164,6 +164,24 @@
         "category": "Agent Sessions"
       },
       {
+        "command": "agentSessions.list.button.add",
+        "title": "Add",
+        "icon": "$(add)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.list.button.refresh",
+        "title": "Refresh",
+        "icon": "$(refresh)",
+        "category": "Agent Sessions"
+      },
+      {
+        "command": "agentSessions.list.button.gear",
+        "title": "Settings",
+        "icon": "$(gear)",
+        "category": "Agent Sessions"
+      },
+      {
         "command": "agentSessions.slot1.button.refresh",
         "title": "Refresh",
         "icon": "$(refresh)",
@@ -648,18 +666,33 @@
       "view/title": [
         {
           "command": "agentSessions.newSession",
-          "when": "view == agentSessions.list && agentSessions.backendAvailable",
+          "when": "view == agentSessions.list && agentSessions.backendAvailable && agentSessions.list.button.add != custom && agentSessions.list.button.add != hidden",
+          "group": "navigation@1"
+        },
+        {
+          "command": "agentSessions.list.button.add",
+          "when": "view == agentSessions.list && agentSessions.list.button.add == custom",
           "group": "navigation@1"
         },
         {
           "command": "agentSessions.refresh",
-          "when": "view == agentSessions.list",
+          "when": "view == agentSessions.list && agentSessions.list.button.refresh != custom && agentSessions.list.button.refresh != hidden",
           "group": "navigation@2"
+        },
+        {
+          "command": "agentSessions.list.button.refresh",
+          "when": "view == agentSessions.list && agentSessions.list.button.refresh == custom",
+          "group": "navigation@2"
+        },
+        {
+          "command": "agentSessions.list.button.gear",
+          "when": "view == agentSessions.list && agentSessions.list.button.gear == custom",
+          "group": "navigation@3"
         },
         {
           "command": "agentSessions.configureAgents",
           "when": "view == agentSessions.list",
-          "group": "navigation@3"
+          "group": "config@1"
         },
         {
           "command": "agentSessions.customize",
@@ -1118,6 +1151,18 @@
           "when": "false"
         },
         {
+          "command": "agentSessions.list.button.add",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.list.button.refresh",
+          "when": "false"
+        },
+        {
+          "command": "agentSessions.list.button.gear",
+          "when": "false"
+        },
+        {
           "command": "agentSessions.slot1.button.refresh",
           "when": "false"
         },
@@ -1473,7 +1518,7 @@
               "icon": "agent"
             }
           ],
-          "description": "Available agents that can be launched as sessions. Edit via the \"Configure Agents\" gear icon in the Agent Sessions view for a friendlier UI.",
+          "description": "Available agents that can be launched as sessions. Edit via \"Configure Agents\" in the Agent Sessions view's \"...\" menu for a friendlier UI.",
           "items": {
             "type": "object",
             "required": [

@@ -12,7 +12,7 @@ import { onDidChangeHooks } from "./userLayer/hooks";
 import { UserLayer } from "./userLayer/loader";
 import { initLog, logLine } from "./userLayer/log";
 import { registerNodeCommands } from "./userLayer/nodes";
-import { ViewSlots } from "./userLayer/views";
+import { SessionsButtons, ViewSlots } from "./userLayer/views";
 import { pathsFor, resolveUserDir, scaffoldUserDir } from "./userLayer/userDir";
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
@@ -173,8 +173,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   // Side-bar sections user modules can claim (api.views.createView). While
   // any is shown, the session list needs a header of its own.
   const viewSlots = new ViewSlots();
+  // The Sessions list's own add/refresh/gear buttons, which modules can take over.
+  const sessionsButtons = new SessionsButtons();
   context.subscriptions.push(
     viewSlots,
+    sessionsButtons,
     registerNodeCommands(),
     viewSlots.onDidChangeClaims((count) => {
       treeView.title = count > 0 ? "Sessions" : undefined;
@@ -183,6 +186,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   userLayer.attach({
     views: viewSlots,
+    sessionsButtons,
     store,
     selectSession: (id) => {
       store.setActive(id);

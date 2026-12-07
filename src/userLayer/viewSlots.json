@@ -1,23 +1,91 @@
 {
-  "$comment": "Source of truth for the custom view slots and their title-bar buttons. After editing, run `npm run generate:view-slots` to update package.json and the API typings; `npm run compile` fails if they're out of date.",
+  "$comment": "Source of truth for the custom view slots, their title-bar buttons, and the claimable buttons of the Sessions list. After editing, run `npm run generate:view-slots` to update package.json and the API typings; `npm run compile` fails if they're out of date.",
   "slotCount": 5,
   "maxButtonsPerView": 5,
   "buttonIcons": [
-    { "icon": "refresh", "title": "Refresh" },
-    { "icon": "add", "title": "Add" },
-    { "icon": "search", "title": "Search" },
-    { "icon": "filter", "title": "Filter" },
-    { "icon": "sort-precedence", "title": "Sort" },
-    { "icon": "list-tree", "title": "Change Grouping" },
-    { "icon": "edit", "title": "Edit" },
-    { "icon": "play", "title": "Run" },
-    { "icon": "sync", "title": "Sync" },
-    { "icon": "copy", "title": "Copy" },
-    { "icon": "link-external", "title": "Open in Browser" },
-    { "icon": "github", "title": "Open on GitHub" },
-    { "icon": "eye", "title": "Toggle Visibility" },
-    { "icon": "clear-all", "title": "Clear" },
-    { "icon": "gear", "title": "Settings" },
-    { "icon": "info", "title": "Info" }
+    {
+      "icon": "refresh",
+      "title": "Refresh"
+    },
+    {
+      "icon": "add",
+      "title": "Add"
+    },
+    {
+      "icon": "search",
+      "title": "Search"
+    },
+    {
+      "icon": "filter",
+      "title": "Filter"
+    },
+    {
+      "icon": "sort-precedence",
+      "title": "Sort"
+    },
+    {
+      "icon": "list-tree",
+      "title": "Change Grouping"
+    },
+    {
+      "icon": "edit",
+      "title": "Edit"
+    },
+    {
+      "icon": "play",
+      "title": "Run"
+    },
+    {
+      "icon": "sync",
+      "title": "Sync"
+    },
+    {
+      "icon": "copy",
+      "title": "Copy"
+    },
+    {
+      "icon": "link-external",
+      "title": "Open in Browser"
+    },
+    {
+      "icon": "github",
+      "title": "Open on GitHub"
+    },
+    {
+      "icon": "eye",
+      "title": "Toggle Visibility"
+    },
+    {
+      "icon": "clear-all",
+      "title": "Clear"
+    },
+    {
+      "icon": "gear",
+      "title": "Settings"
+    },
+    {
+      "icon": "info",
+      "title": "Info"
+    }
+  ],
+  "sessionsButtons": [
+    {
+      "icon": "add",
+      "title": "Add",
+      "defaultCommand": "agentSessions.newSession",
+      "defaultWhen": "agentSessions.backendAvailable",
+      "defaultDescription": "New Agent Session (default agent)"
+    },
+    {
+      "icon": "refresh",
+      "title": "Refresh",
+      "defaultCommand": "agentSessions.refresh",
+      "defaultDescription": "Refresh the session list"
+    },
+    {
+      "icon": "gear",
+      "title": "Settings",
+      "defaultDescription": "none (hidden); Configure Agents is in the \"...\" menu"
+    }
   ]
 }

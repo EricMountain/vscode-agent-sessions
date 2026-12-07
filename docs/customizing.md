@@ -62,7 +62,8 @@ reloaded whenever anything under `extensions/` changes. The API lets a
 module restructure the session list into any tree (by agent, by project,
 your own groups and rows), add up to five side-bar sections of its own
 (e.g. open pull requests via `gh`), each with up to five title-bar
-buttons, react to session lifecycle events,
+buttons, repurpose or hide the Sessions list's own "+" and refresh buttons
+(or add a gear button), react to session lifecycle events,
 rename and decorate sessions in the list, adjust how sessions launch, register agents, type into and read
 sessions, and add actions (run via **Agent Sessions: Run User Action...** or
 bound to keys as `agentSessions.user.<id>`). The full VS Code API is
