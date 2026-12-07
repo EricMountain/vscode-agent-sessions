@@ -33,7 +33,7 @@ export function registerCommands(
       const explicitAgentId = typeof arg === "string" ? arg : undefined;
       const resolvedId = explicitAgentId ?? getDefaultAgentId();
       if (!resolvedId || !getAgentDefinition(resolvedId)) {
-        void vscode.window.showErrorMessage("No agents are configured. Add one via the \"Configure Agents\" gear icon.");
+        void vscode.window.showErrorMessage("No agents are configured. Add one via \"Configure Agents\" in the Agent Sessions view's \"...\" menu.");
         return;
       }
       try {

@@ -15,7 +15,7 @@ import { SessionState } from "../types";
 import { getActions, registry, toInfo } from "./hooks";
 import { formatArgs, logLine } from "./log";
 import { UserDirPaths, knownSettingKeys } from "./userDir";
-import { ViewSlots } from "./views";
+import { SessionsButtons, ViewSlots } from "./views";
 
 // Loads config.json and every module under extensions/, hands each module
 // its own api object, and tears everything down again on reload. Results go
@@ -33,6 +33,7 @@ export interface CoreServices {
   sendText(id: string, text: string, enter: boolean): Promise<void>;
   capture(id: string, scrollback: number): Promise<string>;
   views: ViewSlots;
+  sessionsButtons: SessionsButtons;
 }
 
 interface ModuleStatus {
@@ -387,6 +388,7 @@ export class UserLayer implements vscode.Disposable {
           return { dispose: () => disposable.dispose(), refresh: () => registry.notifyChanged() };
         },
         createView: (options) => track(core.views.claim(name, options)),
+        setSessionsButton: (icon, button) => track(core.sessionsButtons.set(name, icon, button)),
       },
       actions: {
         register: (action) => {

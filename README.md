@@ -20,8 +20,9 @@ often as you like, the agents keep running and reattach automatically.
   (defaults: Claude Code, Codex, opencode, pi), each in its own tmux session.
 - **Pick the agent type per session** — a "New session" row per configured
   agent sits at the bottom of the session list (shifting down as more
-  sessions are added); the toolbar "+" always launches the configured
-  default agent.
+  sessions are added); the toolbar "+" launches the configured default
+  agent (user extensions can repurpose the "+" and refresh buttons, or add
+  a gear button, see [docs/customizing.md](docs/customizing.md)).
 - **Persistent across reloads** — sessions live in a tmux server independent
   of the extension host; the previously active session reattaches
   automatically on activation.
@@ -31,8 +32,8 @@ often as you like, the agents keep running and reattach automatically.
 - **Integrated terminal panel** — a reused webview tab (via `xterm.js`)
   renders the active session's live output and forwards your input/resize
   back to tmux.
-- **Configurable agents, with a UI** — the gear icon ("Configure Agents")
-  opens an editor for the agent list: id, label, command, args, working
+- **Configurable agents, with a UI** — **Configure Agents** (in the
+  Agent Sessions view's "..." menu) opens an editor for the agent list: id, label, command, args, working
   directory, environment variables, an icon (built-in codicon or a custom
   image), and which one is the default — no hand-editing `settings.json`
   required, though that still works too.
@@ -65,8 +66,8 @@ often as you like, the agents keep running and reattach automatically.
 1. Install the extension and make sure `tmux` is on `PATH`.
 2. Open the **Agent Sessions** icon in the Activity Bar.
 3. Click one of the "New session" rows at the bottom of the list for the
-   agent type you want (or the toolbar "+", which always launches the
-   configured default agent; or run `Agent Sessions: New Agent Session`
+   agent type you want (or the toolbar "+", which launches the configured
+   default agent; or run `Agent Sessions: New Agent Session`
    from the Command Palette).
 4. The session opens in the terminal panel and appears in the list. Switch
    between sessions by selecting them in the tree; kill one with the trash
@@ -78,9 +79,9 @@ there.
 
 ## Configuration
 
-The friendliest way to edit these is the **Configure Agents** command (gear
-icon on the Agent Sessions view, or `Agent Sessions: Configure Agents` from
-the Command Palette) — an in-editor form for the agent list and the default
+The friendliest way to edit these is the **Configure Agents** command (in
+the Agent Sessions view's "..." menu, or `Agent Sessions: Configure Agents`
+from the Command Palette) — an in-editor form for the agent list and the default
 agent, instead of hand-editing JSON. Everything is still backed by regular
 settings under `agentSessions.*` (Settings UI → search "Agent Sessions", or
 edit `settings.json` directly). Any of them can instead be set in
